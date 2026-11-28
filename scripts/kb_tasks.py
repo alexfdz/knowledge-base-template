@@ -68,7 +68,12 @@ def split_list(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def tracked(prefixes: set[str]) -> list[pathlib.Path]:
+def markdown_files() -> list[pathlib.Path]:
+    """Markdown files git knows about (tracked or untracked, not ignored) that exist on disk.
+
+    `git ls-files --cached` still lists a file deleted from the working tree until the deletion
+    is staged; such a file is skipped instead of failing on read.
+    """
     out = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
         cwd=ROOT,
@@ -76,7 +81,12 @@ def tracked(prefixes: set[str]) -> list[pathlib.Path]:
         text=True,
         check=True,
     ).stdout
-    return [ROOT / line for line in out.splitlines() if line.split("/")[0] in prefixes]
+    paths = [ROOT / line for line in out.splitlines() if line]
+    return [path for path in paths if path.is_file()]
+
+
+def tracked(prefixes: set[str]) -> list[pathlib.Path]:
+    return [md for md in markdown_files() if md.relative_to(ROOT).parts[0] in prefixes]
 
 
 def parse_fields(body: str) -> tuple[str, dict[str, str]]:
