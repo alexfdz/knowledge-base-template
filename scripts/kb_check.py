@@ -13,10 +13,17 @@ Exit 1 on any of them.
 
 import pathlib
 import re
-import subprocess
 import sys
 
-from kb_tasks import ACTORS_PAGE, FIELDS, STATES, Task, actors, all_tasks
+from kb_tasks import (
+    ACTORS_PAGE,
+    FIELDS,
+    STATES,
+    Task,
+    actors,
+    all_tasks,
+    markdown_files,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REGISTRIES = {
@@ -36,17 +43,6 @@ SKIP_DIRS = {"templates"}
 # A definition row has the full column set (>=7 pipes); the resources relations table has 5.
 MIN_PIPES = 7
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-
-
-def tracked_markdown() -> list[pathlib.Path]:
-    out = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    return [ROOT / line for line in out.splitlines() if line]
 
 
 def is_skipped(md: pathlib.Path) -> bool:
@@ -96,7 +92,7 @@ def main() -> int:
             seen.add(i)
         defined[prefix] = seen
 
-    for md in tracked_markdown():
+    for md in markdown_files():
         if is_skipped(md):
             continue
         text = md.read_text()
