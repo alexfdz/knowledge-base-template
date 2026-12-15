@@ -54,6 +54,40 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    make roadmap     # roadmap.html with projects, calendar and tasks (opens it with macOS `open`)
    ```
 
+## Moving an existing KB to the common task scripts
+
+For a KB made from an older template, or one with task scripts of its own:
+
+1. **Copy, unchanged,** `scripts/kb_tasks.py`, `kb_todos.py`, `kb_roadmap.py`,
+   `kb_roadmap.html` and, with a task sheet, `kb_sheet_sync.py` and `kb_sheet_setup.py`
+   (`make check` warns when a copy differs from the template, if `template` is set). Replace
+   `kb_check.py` too: its task checks moved to `kb_tasks.py check`. Take the `check`, `todos`,
+   `ids`, `sync` and `roadmap` targets of the `Makefile` and the `kb-tasks` hook of
+   `.pre-commit-config.yaml`.
+2. **Write `scripts/kb_tasks.toml`** from the template's example.
+3. **`.gitignore`:** add `scripts/.kb_sheet_sync.lock`. If it ignores `.obsidian/`, ignore
+   `.obsidian/*` and keep `!.obsidian/snippets/` instead, so `.obsidian/snippets/task-states.css`
+   reaches every device; enable the snippet on each one.
+4. **Convert the task lines** with a one-off script: the ID first (`<prefix>-#### · `), the state
+   in the box (waiting is `espera:`, not a state), owners as `@handle` from the actors table, and
+   `## Tasks` as the heading. Then `make ids` for open tasks without an ID, and `make check` until
+   it prints OK.
+5. **With a sheet,** keep it:
+   - Set `columns` and `headers` so they match its row 1 as it is, and `order = "id"` if its rows
+     go by number.
+   - An existing `scripts/kb_sheet_state.json` keeps working: the sync uses the same keys.
+   - To adopt a sheet that has no state file, write `{"spreadsheet_id": "<ID>", "tareas": {}}` by
+     hand. With no last sync to compare with, a field only the KB writes takes the KB value; a
+     field both sides write takes it where the cell is empty and is reported as a conflict where
+     they differ.
+   - Read every line of `DRY=1 make sync` before the first `make sync`. A migration that kept the
+     data shows no field changes.
+6. **Changing the prefix:** right after a clean `make sync` with the old scripts, rename the IDs in
+   every note, the keys of `kb_sheet_state.json` and the sheet's ID column, all in one step; the
+   sync stops while a row ID has another prefix. Rewrite examples in the KB's rules that would
+   now point at real tasks. IDs cited outside the repo (mail, calendars, other KBs) stay as they
+   were.
+
 ## What stays, what you change
 
 - **Do not change** the model or the tooling: `kb-framework.md` §1–§14, `scripts/` (except

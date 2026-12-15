@@ -95,5 +95,9 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
     column, or new rows show the number.
   - `repeatCell` skips rows hidden by a filter: format with `updateCells`, or clear the filter
     first.
-  - Row 1 must match the configured column headers; the sync stops if it does not, so that
-    nobody's reordering of columns writes values into the wrong one.
+  - Row 1 must be the configured column headers, with nothing to their right; the sync stops if
+    it is not, so that a reordered column never gets another column's values and a column the
+    sync does not know never loses its row when the rows are rewritten.
+  - Every ID in the sheet must carry the KB's prefix; the sync stops on one that does not. After
+    a prefix change, rename the sheet's ID column together with the KB and
+    `kb_sheet_state.json`.

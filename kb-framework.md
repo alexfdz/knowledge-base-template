@@ -317,17 +317,27 @@ from a phone: `make sync` (`scripts/kb_sheet_sync.py`) keeps both in step, and
 `scripts/kb_sheet_setup.py` creates the sheet. The KB stays the home of each task's detail,
 context and history; the sheet holds its lifecycle. The `[sheet]` section of `kb_tasks.toml` sets
 the columns (from a fixed vocabulary: ID or Nº, Tarea, Dónde, Quién, Plazo, Estado, Esperando a,
-Depende de, Última novedad), the boards, which side may write each field, which tasks get a row
-and how long closed ones stay. The rules:
+Depende de, Última novedad), the boards, which side may write each field, which tasks get a row,
+the row order (by priority, or by ID with closed tasks in place) and how long closed ones stay.
+The rules:
 
 - A field changed on one side goes to the other, if that side may write it. Changed on both
-  sides, neither is touched and the sync reports it until someone makes them equal.
+  sides, neither is touched and the sync reports it until someone makes them equal. Dónde and
+  Última novedad only come from the KB; left out of `kb_writes`, the sheet keeps what it says.
+- A cell the sync cannot read (a name that is not an actor, a Plazo that is not a date) is
+  reported; the KB value replaces it if the KB writes the field, otherwise it stays as it is.
 - Estado and Esperando a travel together. Esperando with no «Esperando a» writes `espera: ?` and
-  warns; leaving Esperando removes `espera` and the history keeps whom it waited for; «Esperando a»
-  filled with another state makes the task wait, with a warning.
-- A new row in the sheet goes into the note its Dónde names, or into the inbox (`inbox` in
-  `kb_tasks.toml`); without either it stays in the sheet, with a warning.
-- One sync at a time (a lock file), and `DRY=1 make sync` shows the changes without writing.
+  warns. Leaving Esperando, even by changing only the Estado, removes `espera`, and the history
+  keeps whom it waited for. «Esperando a» changed to someone new with another state makes the
+  task wait, with a warning.
+- «Esperando a» shows actors by their sheet label and dates as `d-m`; typed in the sheet, a known
+  label comes back as its `@handle` and a `d-m` as its next date.
+- A new row in the sheet goes first in the `## Tasks` of the note its Dónde names, or of the inbox
+  (`inbox` in `kb_tasks.toml`); without either, or when the sheet writes no field, it stays in
+  the sheet, with a warning.
+- One sync at a time (a lock file), and `DRY=1 make sync` shows the changes without writing. The
+  sync stops, writing nothing, if row 1 is not the configured headers or a row's ID has another
+  prefix.
 - An existing sheet is never recreated: change it in place, so its ID and links stay.
 
 How to reach the sheet, and the known Google Sheets pitfalls, are in [`sources.md`](sources.md) →
@@ -456,4 +466,4 @@ Record framework changes below.
 | 2026-10-27 | Added the **Idea** entity (`I-####`, `registry/ideas.md`: goals, ideas to try, proposals; §6, §8); `make check` validates `I-` IDs and `make stats` counts them. Tasks gain a **`fuente`** field with a controlled vocabulary (meeting, chat, mail box and read state, document or form, idea, finding or decision) and optional `Contexto` / `Propuesta` / `Enlace` sub-bullets; `make todos` shows and filters by source (§9). |
 | 2026-11-05 | Tasks (§9): four states in the box (pendiente, en marcha, hecha, descartada); `owner` takes one or more **actors** (roles and teams, defined in one table with who fills each now; the template keeps it in `context.md` → Actors) instead of a person; new optional `espera` (what an open task waits for) and `tags`; the history of a task is its dated `Contexto` lines, each with its source, and a state change starts with the new state. Task parsing moves to a shared `scripts/kb_tasks.py`; `make todos` filters by actor and tag; `make roadmap` (`scripts/kb_roadmap.py`) builds a page with projects, a month calendar, a view per actor, a "your turn" list and every open task with filters; `make check` validates tasks. Task examples with the full model in the domain, project and team templates. |
 | 2026-11-15 | Documented the working folders beyond the four PARA buckets (§2): `teams/` pages from the new `templates/team.md`, the `raw/` capture folder, `reports/` (one contract per recurring report), `templates/`, `scripts/` and `.claude/` (rules and agent skills). Domain pages gain an optional **How it works** section. Dates: `YYYY-MM-DD` in fields, headings, file names, registries and dated history lines; short dates allowed in running prose and in messages (`.claude/rules/base.md`). |
-| 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting and a lock. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |
+| 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting, a lock, rows by priority or by ID, and a stop on unknown header columns or a row ID with another prefix. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |
