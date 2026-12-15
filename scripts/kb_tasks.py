@@ -272,7 +272,11 @@ def read_tasks(md: pathlib.Path, lines: list[str] | None = None) -> list[Task]:
 
 
 def tracked_markdown() -> list[str]:
-    """The tracked and untracked (not ignored) .md files, from the KB root."""
+    """The tracked and untracked (not ignored) .md files that exist, from the KB root.
+
+    `git ls-files --cached` still lists a file deleted from the working tree until the deletion
+    is staged; such a file is left out instead of failing on read.
+    """
     out = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
         cwd=ROOT,
@@ -280,7 +284,7 @@ def tracked_markdown() -> list[str]:
         text=True,
         check=True,
     ).stdout
-    return sorted(line for line in out.splitlines() if line)
+    return sorted(line for line in out.splitlines() if line and (ROOT / line).is_file())
 
 
 def task_files(cfg: Config) -> list[str]:
