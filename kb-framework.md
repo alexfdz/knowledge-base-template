@@ -1,6 +1,6 @@
 # KB Framework
 
-> Last updated: 2026-11-15
+> Last updated: 2026-12-15
 > Status: **template** — reusable scaffolding for a Second Brain knowledge base
 
 How this knowledge base is organized, which established frameworks it borrows from, and what
@@ -225,19 +225,31 @@ rank.
 
 ## §9 Tasks — in-KB TODOs with a deterministic priority
 
-There is no external tracker. Tasks live **in the page they belong to** (a project page, a
-domain page, a team page) under a `## Tasks` heading, as checkboxes:
+Tasks live **in the page they belong to** (a project page, a domain page, a team page) under a
+`## Tasks` heading, one per line, as checkboxes with an ID:
 
 ```
-- [/] Confirm the venue deposit deadline | plazo: 2026-09-15 | complejidad: low | owner: @treasury, @events | espera: @supplier | tags: venue | fuente: mail info@ sin-leer
+- [/] T-0012 · Confirm the venue deposit deadline | plazo: 2026-09-15 | complejidad: low | owner: @treasury, @events | espera: @supplier | depende: T-0009 | tags: venue | fuente: mail info@ sin-leer
   - Contexto: the venue asked twice; the deposit secures the date.
   - Propuesta: call them and pay by transfer.
   - Enlace: [thread](https://mail.example.com/…)
   - Contexto (2026-09-02): → en marcha. The treasurer asked for the invoice (mail info@ leído).
   - Contexto (2026-09-05): → espera @supplier. The invoice has not arrived.
-- [x] Draft the announcement | plazo: 2026-09-01 | complejidad: medium | owner: @comms | fuente: reunión R-0012
+  - Plazo (2026-09-06, hoja): 2026-09-10 → 2026-09-15
+- [x] T-0011 · Draft the announcement | plazo: 2026-09-01 | complejidad: medium | owner: @comms | fuente: reunión R-0012
   - Contexto (2026-08-30): → hecha. Sent to the members (whatsapp R-0013).
 ```
+
+A task is a **top-level** checkbox; an indented checkbox is a sub-item, not a task. The same
+format, parser and checks serve every KB built from this template: what differs between KBs (the
+ID prefix, the folders, the actors page, the sheet) lives in **`scripts/kb_tasks.toml`**, and the
+task scripts are copied unchanged from the template (`make check` warns when a copy differs).
+
+**The ID comes first**, as `<prefix>-#### · `: it is seen and cited without reading the line. The
+prefix is one to three capital letters set in `kb_tasks.toml`, different in each KB, so an ID
+cited anywhere points to one KB only. Open tasks always have an ID: write a task without one and
+run `make ids` (`make sync` does it too), which gives the next free number. IDs are permanent and
+never reused. Closed tasks from before IDs existed may stay without one.
 
 **State is the box**, with the Obsidian Tasks convention, which any markdown viewer still shows
 as a checkbox:
@@ -249,21 +261,25 @@ as a checkbox:
 | `[x]` | hecha | done |
 | `[-]` | descartada | dropped: no longer needed, or decided against |
 
-**Fields** follow the text, separated by ` | `:
+Without the Tasks plugin, Obsidian draws `[/]` and `[-]` as done and a tap turns them into `[ ]`.
+The snippet `.obsidian/snippets/task-states.css` draws the four states apart and ignores taps on
+`[/]` and `[-]`; enable it in Settings → Appearance → CSS snippets.
+
+**Fields** follow the text, separated by ` | `, always in this order:
 
 - **`plazo`** (due date, `YYYY-MM-DD` or `—`) and **`complejidad`** (`low` · `medium` · `high`),
-  always. These two names are the literal tokens `make todos` (`scripts/kb_todos.py`) parses —
-  keep them verbatim.
-- **`owner`** — who holds the task: one or more **actors**, comma-separated. An actor is a role or
-  a team, never a person, so a task survives a change of people. The subject defines its actors in
-  one table, with who fills each one now (in this template: [`context.md`](context.md) → Actors,
-  the page `ACTORS_PAGE` in `scripts/kb_tasks.py` names); outside parties (kind `fuera`) are
-  actors too, but only for `espera`.
-- **`espera`** — optional: what an open task is waiting for, as one actor (inside or outside) or a
-  date (waiting until then). Waiting is not a state: a task can be `[ ]` or `[/]` and waiting.
-  This field is what builds the "your turn" and "waiting on" views.
-- **`tags`** — optional: topics, lowercase and comma-separated, to cut across pages (a task in the
-  events domain tagged `venue`, `budget`).
+  always. These names are the literal tokens the scripts parse — keep them verbatim.
+- **`owner`** — who holds the task: one or more **actors** (`@handle`), comma-separated. An actor
+  is a role, a team or, where roles make no sense (a personal or two-person KB), a person. The KB
+  defines its actors in one table, with who fills each one now (in this template:
+  [`context.md`](context.md) → Actors; `actors_page` in `kb_tasks.toml` names the page). Outside
+  parties (kind `fuera`) are actors too, but only for `espera`.
+- **`espera`** — optional: what an open task is waiting for. Free text: an actor (`@supplier`,
+  which must be in the table), an institution with no handle (`Ayuntamiento`), or a date (waiting
+  until then). **Waiting is not a box state**: an open task (`[ ]` or `[/]`) with `espera` is
+  waiting, and the sheet shows it as Esperando.
+- **`depende`** — optional: the IDs of the tasks that must finish first, comma-separated.
+- **`tags`** — optional: topics, lowercase and comma-separated, to cut across pages.
 - **`fuente`** — where the task came from, so it can be checked against its origin, filtered, and
   closed with context. Vocabulary (several sources, comma-separated):
 
@@ -276,30 +292,65 @@ as a checkbox:
 | `idea I-####` | An idea or goal from the ideas registry (§6) |
 | `hallazgo F-####` · `decisión D-####` | The KB's own analysis: a finding or a decision that implies work |
 
-Optional sub-bullets under a task hold what the one-liner can't: **`Contexto`** (what happened and
-why it matters), **`Propuesta`** (the proposed solution) and **`Enlace`** (links to the source).
+- **`hoja`** — optional: the text the sheet shows when the task's own text cannot go there (people's
+  data, `M-####` IDs, wiki-links). Once the task has a row, that row's text belongs to the sheet.
 
-**The history lives in the task.** Each dated **`Contexto (YYYY-MM-DD):`** line is one step,
-appended in date order and never rewritten; it ends with where it was seen, in brackets, in the
-`fuente` vocabulary. A step that changes the state starts with the new one: `→ en marcha.`,
-`→ espera @actor.`, `→ pendiente.` (no longer waiting), `→ hecha.`, `→ descartada.` The box says
-how the task is now, the dated lines say how it got there, and git keeps every edit. There is no
-separate log and no second copy of the state: views are generated from the tasks.
+Optional sub-bullets under a task hold what the one-liner can't: **`Contexto`** (the detail: what
+it is and why it matters), **`Propuesta`** (the proposed solution) and **`Enlace`** (links to the
+source).
 
-**Views.** `make todos` lists the open tasks (`[ ]` and `[/]`) by the matrix below and filters by
-source, actor or tag (`FUENTE=mail`, `ACTOR=@treasury`, `TAG=venue`). `make roadmap` builds a page
-with the same tasks, a view per actor and a "your turn" list for the actors the KB's owner holds
-(`OWNER` in `scripts/kb_roadmap.py`). Done and dropped tasks stay in their page, with their
-history, and no view lists them.
+**The history lives in the task**, in two kinds of dated lines, appended in date order and never
+rewritten:
 
-**Checks.** `make check` fails on a box other than the four, a `plazo` that is neither a date nor
-`—`, a missing `complejidad`, an unknown field, an `owner` that is not an actor that can hold work,
-or an `espera` that is neither an actor nor a date.
+- **`Contexto (YYYY-MM-DD):`** — a step written by a person or an agent. It ends with where it was
+  seen, in brackets, in the `fuente` vocabulary. A step that changes the state starts with the new
+  one: `→ en marcha.`, `→ espera @actor.`, `→ pendiente.` (no longer waiting), `→ hecha.`,
+  `→ descartada.`
+- **`<Campo> (YYYY-MM-DD, hoja): A → B`** — a field changed in the sheet, one line per field
+  (`Tarea`, `Quién`, `Plazo`, `Estado`, `Esperando a`, `Depende de`), written by `make sync`. A new
+  row of the sheet arrives with `- Creada en la hoja el YYYY-MM-DD.`
 
-When an agent or human aggregates open
-tasks across pages, they are ordered by a **deterministic priority matrix** — earliest deadline
-first, then lowest complexity first (so quick wins clear ahead of slow work with the same
-deadline):
+The box says how the task is now, the dated lines say how it got there, and git keeps every edit.
+
+**The task sheet (optional).** A KB can mirror its tasks in a Google Sheet, to see and change them
+from a phone: `make sync` (`scripts/kb_sheet_sync.py`) keeps both in step, and
+`scripts/kb_sheet_setup.py` creates the sheet. The KB stays the home of each task's detail,
+context and history; the sheet holds its lifecycle. The `[sheet]` section of `kb_tasks.toml` sets
+the columns (from a fixed vocabulary: ID or Nº, Tarea, Dónde, Quién, Plazo, Estado, Esperando a,
+Depende de, Última novedad), the boards, which side may write each field, which tasks get a row
+and how long closed ones stay. The rules:
+
+- A field changed on one side goes to the other, if that side may write it. Changed on both
+  sides, neither is touched and the sync reports it until someone makes them equal.
+- Estado and Esperando a travel together. Esperando with no «Esperando a» writes `espera: ?` and
+  warns; leaving Esperando removes `espera` and the history keeps whom it waited for; «Esperando a»
+  filled with another state makes the task wait, with a warning.
+- A new row in the sheet goes into the note its Dónde names, or into the inbox (`inbox` in
+  `kb_tasks.toml`); without either it stays in the sheet, with a warning.
+- One sync at a time (a lock file), and `DRY=1 make sync` shows the changes without writing.
+- An existing sheet is never recreated: change it in place, so its ID and links stay.
+
+How to reach the sheet, and the known Google Sheets pitfalls, are in [`sources.md`](sources.md) →
+Task sheet.
+
+**Views.** `make todos` lists the open tasks (`[ ]` and `[/]`) by the matrix below, with ID,
+owner and `espera`, a line for today, the next free ID and format warnings; it filters by source,
+actor or tag (`FUENTE=mail`, `ACTOR=@treasury`, `TAG=venue`). `make roadmap` builds a page with
+the same tasks, a view per actor and a "your turn" list for the actors the KB's owner holds
+(`[roadmap] owner` in `kb_tasks.toml`). Done and dropped tasks stay in their page, with their
+history, and no view lists them. A KB may add its own views, as long as they read the tasks with
+`scripts/kb_tasks.py`.
+
+**Checks.** `make check` runs `kb_tasks.py check`, which fails on: a box other than the four; an
+open task without an ID, or an ID with another prefix; a task ID used twice; a `depende` or a
+reference anywhere in the KB to a task ID that does not exist; a `plazo` that is neither a date
+nor `—`; a missing `complejidad`; an unknown field; an `owner` that is not an actor that can hold
+work; an `espera` that is empty or names an `@actor` not in the table; an empty `hoja`. Closed
+tasks without an ID are old ones and are not checked.
+
+When an agent or human aggregates open tasks across pages, they are ordered by a **deterministic
+priority matrix** — earliest deadline first, then lowest complexity first (so quick wins clear
+ahead of slow work with the same deadline):
 
 | Rank | plazo | complejidad |
 |------|-------|-------------|
@@ -314,8 +365,8 @@ different sessions produce the same ordering, and the reasoning is inspectable. 
 regenerates the ranked list on demand — the list is never stored, so it never goes stale. There is
 no separate priority field: something urgent gets a `plazo`, which is what moves it up.
 
-Tasks get **no ID and no registry**. They are cheap, disposable and completion-tracked by the
-checkbox. Anything durable a task produces (a decision, a finding, a resource) *does* get an ID.
+Tasks have **no registry**: the ID is their only entry. Anything durable a task produces (a
+decision, a finding, a resource) gets its own registry row.
 
 ---
 
@@ -383,7 +434,7 @@ as a forgotten post-mortem.
 | Johnny.Decimal `AC.ID` | Assumes one home per item; our resources are cross-domain. §3. |
 | Moving retired content to an archive folder | Breaks links. Use `status`. §2. |
 | Wikilinks `[[...]]` | We use Markdown relative links + ID citation + `make check`. Robust for agents; the repo still opens as a plain Obsidian vault. |
-| An external task tracker | The Second Brain stays self-contained; tasks are in-KB checkboxes (§9). A project *may* link out to a board your team runs, but state is never mirrored — that would create two sources of truth. |
+| An external task tracker | The Second Brain stays self-contained; tasks are in-KB checkboxes (§9). The optional task sheet is a view and an editing surface kept in step by `make sync`, with the KB as the home of each task's detail and history; any other board a team runs is linked from a project, never mirrored. |
 | YAML/JSON registries | Markdown stays readable and diffable in review; this KB is read by humans and agents, not parsed by services. |
 | A public repo by default | If the KB holds people's contact details or anything sensitive (§10), **keep it private**. Decide this per subject and record it in `CLAUDE.md`. |
 | Secrets in git, even in a private repo | A private repo is not a secret store: every clone, fork, backup and agent with repo access gets a copy, and git history keeps a leaked value after it is deleted. Credentials stay in gitignored files (§5). |
@@ -405,3 +456,4 @@ Record framework changes below.
 | 2026-10-27 | Added the **Idea** entity (`I-####`, `registry/ideas.md`: goals, ideas to try, proposals; §6, §8); `make check` validates `I-` IDs and `make stats` counts them. Tasks gain a **`fuente`** field with a controlled vocabulary (meeting, chat, mail box and read state, document or form, idea, finding or decision) and optional `Contexto` / `Propuesta` / `Enlace` sub-bullets; `make todos` shows and filters by source (§9). |
 | 2026-11-05 | Tasks (§9): four states in the box (pendiente, en marcha, hecha, descartada); `owner` takes one or more **actors** (roles and teams, defined in one table with who fills each now; the template keeps it in `context.md` → Actors) instead of a person; new optional `espera` (what an open task waits for) and `tags`; the history of a task is its dated `Contexto` lines, each with its source, and a state change starts with the new state. Task parsing moves to a shared `scripts/kb_tasks.py`; `make todos` filters by actor and tag; `make roadmap` (`scripts/kb_roadmap.py`) builds a page with projects, a month calendar, a view per actor, a "your turn" list and every open task with filters; `make check` validates tasks. Task examples with the full model in the domain, project and team templates. |
 | 2026-11-15 | Documented the working folders beyond the four PARA buckets (§2): `teams/` pages from the new `templates/team.md`, the `raw/` capture folder, `reports/` (one contract per recurring report), `templates/`, `scripts/` and `.claude/` (rules and agent skills). Domain pages gain an optional **How it works** section. Dates: `YYYY-MM-DD` in fields, headings, file names, registries and dated history lines; short dates allowed in running prose and in messages (`.claude/rules/base.md`). |
+| 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting and a lock. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |

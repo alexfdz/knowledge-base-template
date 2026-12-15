@@ -34,8 +34,8 @@ answers "everything in that domain".
   entity/ID model, task and people models. **Read before adding structure.**
 - Project conventions: [`.claude/rules/base.md`](.claude/rules/base.md)
 - Rule-change process: [`.claude/rules/ai-feedback-learning-loop.md`](.claude/rules/ai-feedback-learning-loop.md)
-- Integrity: `make check` (runs `scripts/kb_check.py` as a `prek` hook) — duplicate IDs,
-  dangling references and malformed tasks fail the commit.
+- Integrity: `make check` (runs `scripts/kb_check.py` and `scripts/kb_tasks.py check` as
+  `prek` hooks) — duplicate IDs, dangling references and malformed tasks fail the commit.
 
 ## Knowledge domains
 
@@ -118,20 +118,25 @@ Every capture file gets an `R-####` row — a file without a registry row is inv
 
 ## Tasks
 
-No external tracker. Tasks are in-KB checkboxes under `## Tasks` in the relevant page
-(`kb-framework.md` §9). The box is the state: `[ ]` pendiente · `[/]` en marcha · `[x]` hecha ·
-`[-]` descartada. Each task has `plazo`, `complejidad` and `fuente` (where it came from:
-`reunión R-####`, `whatsapp R-####`, `mail <box>@ sin-leer|leído`, `drive <account>@`,
-`form <account>@`, `idea I-####`, `hallazgo F-####`, `decisión D-####`); `owner` with one or more
-**actors** — roles and teams, never people, from the table in [`context.md`](context.md) →
-Actors; optional `espera` (the actor or date an open task waits for) and `tags`; and optional
-`Contexto` / `Propuesta` / `Enlace` sub-bullets. Its history is its dated `Contexto (YYYY-MM-DD):`
-lines, each with its source; a line that changes the state starts with the new one (`→ hecha.`).
+Tasks are in-KB checkboxes under `## Tasks` in the relevant page (`kb-framework.md` §9), one per
+line, ID first: `- [ ] <prefix>-0012 · Text | plazo: … | complejidad: …`. The box is the state: `[ ]`
+pendiente · `[/]` en marcha · `[x]` hecha · `[-]` descartada. Each task has `plazo`,
+`complejidad` and `fuente` (where it came from: `reunión R-####`, `whatsapp R-####`,
+`mail <box>@ sin-leer|leído`, `drive <account>@`, `form <account>@`, `idea I-####`,
+`hallazgo F-####`, `decisión D-####`); `owner` with one or more **actors** from the table in
+[`context.md`](context.md) → Actors; optional `espera` (what an open task waits for: an actor,
+an institution or a date — a task with it is waiting), `depende` (task IDs that go first), `tags`
+and `hoja` (the text for the sheet when the task's own cannot go there); and optional `Contexto` /
+`Propuesta` / `Enlace` sub-bullets. Its history is its dated lines: `Contexto (YYYY-MM-DD):` steps,
+each with its source (a line that changes the state starts with the new one, `→ hecha.`), and the
+`<Campo> (YYYY-MM-DD, hoja): A → B` lines `make sync` writes for changes made in the sheet.
+Write a new task without an ID and run `make ids`. Per-KB settings (ID prefix, folders, actors
+page, sheet) are in `scripts/kb_tasks.toml`; the task scripts are the template's, unchanged.
 Priority is the deterministic matrix in `kb-framework.md` §9 — something urgent gets a `plazo`.
 Run `make todos` for the ranked open-task list (filters: `FUENTE=mail`, `ACTOR=@lead`,
-`TAG=venue`). `make roadmap` builds `roadmap.html` (projects, a month calendar, a view per actor,
-"your turn", every open task with filters, and the open questions); it is gitignored and
-regenerated, never edited.
+`TAG=venue`). `make sync` keeps the optional task sheet in step (`DRY=1` to preview). `make roadmap`
+builds `roadmap.html` (projects, a month calendar, a view per actor, "your turn", every open task
+with filters, and the open questions); it is gitignored and regenerated, never edited.
 
 ## Rigor
 

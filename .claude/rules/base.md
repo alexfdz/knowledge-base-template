@@ -50,7 +50,10 @@ and reference material.
 
 ## Tasks
 
-- In-KB checkboxes under `## Tasks`, each with `plazo` and `complejidad` (`kb-framework.md` §9).
+- In-KB checkboxes under `## Tasks`, ID first, each with `plazo` and `complejidad`
+  (`kb-framework.md` §9). Write a new task without an ID and run `make ids`.
+- Never edit the task scripts in a KB: change them in the template and copy them over. What
+  differs between KBs goes in `scripts/kb_tasks.toml`.
 - Priority is the deterministic matrix, not judgement. `make todos` regenerates the ranked list.
 
 ## Rule changes

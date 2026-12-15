@@ -27,14 +27,17 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    to `projects/<key>.md` and list it under *Projects* in `CLAUDE.md`. For recurring events, use
    the one-domain-plus-one-project-per-edition pattern (`kb-framework.md` §11). Working groups
    that need their own page get one from [`templates/team.md`](templates/team.md) in `teams/`.
-7. **Define the actors.** Tasks are owned by actors — roles and teams, never people
-   (`kb-framework.md` §9). Replace the example rows of the **Actors** table in
-   [`context.md`](context.md) with this subject's actors; `make check` rejects an `owner` or
-   `espera` that is not in it. To keep the table on another page (e.g. a governance domain page),
-   move it and set `ACTORS_PAGE` in `scripts/kb_tasks.py` to that page. Once you have a row in
-   the people registry, set `OWNER` in `scripts/kb_roadmap.py` to your `M-####` so `make roadmap`
-   marks the actors you fill and shows "your turn". The roadmap page's UI text
-   (`scripts/kb_roadmap.html`) is in Spanish; translate it if your content language differs.
+7. **Set up the tasks.** In `scripts/kb_tasks.toml`, set `prefix` to one to three capital
+   letters that no other KB of yours uses (task IDs become `<prefix>-0001`). Tasks are owned by
+   actors — roles and teams, or people where roles make no sense (`kb-framework.md` §9). Replace
+   the example rows of the **Actors** table in [`context.md`](context.md) with this subject's
+   actors; `make check` rejects an `owner` that is not in it. To keep the table on another page
+   (e.g. a governance domain page), move it and set `actors_page`. Once you have a row in the
+   people registry, set `[roadmap] owner` to your `M-####` so `make roadmap` marks the actors you
+   fill and shows "your turn". The roadmap page's UI text (`scripts/kb_roadmap.html`) is in
+   Spanish; translate it if your content language differs. For a task sheet, fill the `[sheet]`
+   section and run `python3 scripts/kb_sheet_setup.py` once. In Obsidian, enable the
+   `task-states` CSS snippet (Settings → Appearance → CSS snippets).
 8. **Start capturing.** Every doc, deck, thread or meeting gets a row in the relevant registry
    (`registry/*.md`) with the next sequential ID (`R-####`, `D-####`, `F-####`, `Q-####`,
    `M-####`, `I-####`). Interpretation goes on the domain page, not the registry
@@ -44,16 +47,17 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    ```sh
    git add -A       # the integrity check reads `git ls-files`, so stage first
    prek install     # once per clone — runs the integrity check on commit
-   make check       # duplicate IDs, dangling references, tasks — must print: kb-check: OK
+   make check       # registries and tasks — must print kb-check: OK and kb-tasks: OK
    make stats       # counts per entity type
    make todos       # ranked open tasks across the KB
+   make ids         # give IDs to new open tasks
    make roadmap     # roadmap.html with projects, calendar and tasks (opens it with macOS `open`)
    ```
 
 ## What stays, what you change
 
-- **Do not change** the model or the tooling: `kb-framework.md` §1–§14, `scripts/` (except the
-  two settings in step 7, `ACTORS_PAGE` and `OWNER`), `Makefile`, `.pre-commit-config.yaml`, the
+- **Do not change** the model or the tooling: `kb-framework.md` §1–§14, `scripts/` (except
+  `scripts/kb_tasks.toml`, which is this KB's own), `Makefile`, `.pre-commit-config.yaml`, the
   registry column shapes, the ID scheme. Framework changes follow
   the process in [`.claude/rules/ai-feedback-learning-loop.md`](.claude/rules/ai-feedback-learning-loop.md)
   and are recorded in `kb-framework.md` §14.
