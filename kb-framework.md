@@ -251,8 +251,7 @@ cited anywhere points to one KB only. Open tasks always have an ID: write a task
 run `make ids` (`make sync` does it too), which gives the next free number. IDs are permanent and
 never reused. Closed tasks from before IDs existed may stay without one.
 
-**State is the box**, with the Obsidian Tasks convention, which any markdown viewer still shows
-as a checkbox:
+**State is the box**, which any markdown viewer shows as a checkbox:
 
 | Box | State | Meaning |
 |---|---|---|
@@ -260,10 +259,6 @@ as a checkbox:
 | `[/]` | en marcha | open; someone is on it |
 | `[x]` | hecha | done |
 | `[-]` | descartada | dropped: no longer needed, or decided against |
-
-Without the Tasks plugin, Obsidian draws `[/]` and `[-]` as done and a tap turns them into `[ ]`.
-The snippet `.obsidian/snippets/task-states.css` draws the four states apart and ignores taps on
-`[/]` and `[-]`; enable it in Settings → Appearance → CSS snippets.
 
 **Fields** follow the text, separated by ` | `, always in this order:
 
@@ -443,7 +438,7 @@ as a forgotten post-mortem.
 | One file per decision | Hundreds of files nobody scans. §4. |
 | Johnny.Decimal `AC.ID` | Assumes one home per item; our resources are cross-domain. §3. |
 | Moving retired content to an archive folder | Breaks links. Use `status`. §2. |
-| Wikilinks `[[...]]` | We use Markdown relative links + ID citation + `make check`. Robust for agents; the repo still opens as a plain Obsidian vault. |
+| Wikilinks `[[...]]` | We use Markdown relative links + ID citation + `make check`. Robust for agents; the repo still reads as plain Markdown in any editor. |
 | An external task tracker | The Second Brain stays self-contained; tasks are in-KB checkboxes (§9). The optional task sheet is a view and an editing surface kept in step by `make sync`, with the KB as the home of each task's detail and history; any other board a team runs is linked from a project, never mirrored. |
 | YAML/JSON registries | Markdown stays readable and diffable in review; this KB is read by humans and agents, not parsed by services. |
 | A public repo by default | If the KB holds people's contact details or anything sensitive (§10), **keep it private**. Decide this per subject and record it in `CLAUDE.md`. |
@@ -467,3 +462,4 @@ Record framework changes below.
 | 2026-11-05 | Tasks (§9): four states in the box (pendiente, en marcha, hecha, descartada); `owner` takes one or more **actors** (roles and teams, defined in one table with who fills each now; the template keeps it in `context.md` → Actors) instead of a person; new optional `espera` (what an open task waits for) and `tags`; the history of a task is its dated `Contexto` lines, each with its source, and a state change starts with the new state. Task parsing moves to a shared `scripts/kb_tasks.py`; `make todos` filters by actor and tag; `make roadmap` (`scripts/kb_roadmap.py`) builds a page with projects, a month calendar, a view per actor, a "your turn" list and every open task with filters; `make check` validates tasks. Task examples with the full model in the domain, project and team templates. |
 | 2026-11-15 | Documented the working folders beyond the four PARA buckets (§2): `teams/` pages from the new `templates/team.md`, the `raw/` capture folder, `reports/` (one contract per recurring report), `templates/`, `scripts/` and `.claude/` (rules and agent skills). Domain pages gain an optional **How it works** section. Dates: `YYYY-MM-DD` in fields, headings, file names, registries and dated history lines; short dates allowed in running prose and in messages (`.claude/rules/base.md`). |
 | 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting, a lock, rows by priority or by ID, and a stop on unknown header columns or a row ID with another prefix. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |
+| 2026-12-15 | Obsidian is no longer assumed: the task-state snippet and the notes on Obsidian are removed (§9, §13). |

@@ -36,8 +36,7 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    people registry, set `[roadmap] owner` to your `M-####` so `make roadmap` marks the actors you
    fill and shows "your turn". The roadmap page's UI text (`scripts/kb_roadmap.html`) is in
    Spanish; translate it if your content language differs. For a task sheet, fill the `[sheet]`
-   section and run `python3 scripts/kb_sheet_setup.py` once. In Obsidian, enable the
-   `task-states` CSS snippet (Settings → Appearance → CSS snippets).
+   section and run `python3 scripts/kb_sheet_setup.py` once.
 8. **Start capturing.** Every doc, deck, thread or meeting gets a row in the relevant registry
    (`registry/*.md`) with the next sequential ID (`R-####`, `D-####`, `F-####`, `Q-####`,
    `M-####`, `I-####`). Interpretation goes on the domain page, not the registry
@@ -65,9 +64,7 @@ For a KB made from an older template, or one with task scripts of its own:
    `ids`, `sync` and `roadmap` targets of the `Makefile` and the `kb-tasks` hook of
    `.pre-commit-config.yaml`.
 2. **Write `scripts/kb_tasks.toml`** from the template's example.
-3. **`.gitignore`:** add `scripts/.kb_sheet_sync.lock`. If it ignores `.obsidian/`, ignore
-   `.obsidian/*` and keep `!.obsidian/snippets/` instead, so `.obsidian/snippets/task-states.css`
-   reaches every device; enable the snippet on each one.
+3. **`.gitignore`:** with a task sheet, add `scripts/.kb_sheet_sync.lock`.
 4. **Convert the task lines** with a one-off script: the ID first (`<prefix>-#### · `), the state
    in the box (waiting is `espera:`, not a state), owners as `@handle` from the actors table, and
    `## Tasks` as the heading. Then `make ids` for open tasks without an ID, and `make check` until
