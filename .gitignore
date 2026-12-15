@@ -17,5 +17,8 @@
 # python
 __pycache__/
 
+# held while make sync runs (kb_sheet_sync.py)
+scripts/.kb_sheet_sync.lock
+
 # generated views (regenerate with make roadmap; never stored, kb-framework.md §9)
 roadmap.html
