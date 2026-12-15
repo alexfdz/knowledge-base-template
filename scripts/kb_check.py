@@ -39,9 +39,15 @@ def is_skipped(rel: str) -> bool:
 
 
 def registry_ids(prefix: str, path: pathlib.Path) -> tuple[set[str], list[str]]:
-    """The IDs a registry defines, and an error for each one defined twice."""
+    """The IDs a registry defines, and an error for each one defined twice.
+
+    A KB may go without a registry: a missing file defines no IDs, so any reference to one is
+    dangling.
+    """
     seen: set[str] = set()
     errors = []
+    if not path.exists():
+        return seen, errors
     for line in path.read_text(encoding="utf-8").splitlines():
         m = ROW_RE.match(line)
         if not (m and m.group(1) == prefix and line.count("|") >= MIN_PIPES):
