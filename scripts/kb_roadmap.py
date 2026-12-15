@@ -2,8 +2,10 @@
 """Generate roadmap.html: projects, a month calendar, a view per actor and every open task.
 
 Reads the same tasks as kb_todos.py (kb-framework.md §9) with their Contexto / Propuesta /
-Enlace sub-bullets and dated history, and the actors of kb_tasks.ACTORS_PAGE. The page is
-regenerated on demand and never committed. Its UI text (kb_roadmap.html) is in Spanish.
+Enlace sub-bullets and dated history (the KB's steps and the changes made in the sheet), and the
+actors of the configured actors page. Whose «te toca» (your turn) it shows is `[roadmap] owner`
+in scripts/kb_tasks.toml: the actors whose «now» names that M-####. The page is regenerated on
+demand and never committed. Its UI text (kb_roadmap.html) is in Spanish.
 
 Usage: kb_roadmap.py [--out PATH]
 """
@@ -17,23 +19,22 @@ import re
 import sys
 import unicodedata
 
-from kb_tasks import ROOT, STATES, Task, actors, all_tasks
+from kb_tasks import ROOT, STATES, Config, Task, actors, all_tasks, load_config
 
 ID_RE = re.compile(r"\b([RDFQMI]-\d{4})\b")
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 REGISTRIES = ["resources", "decisions", "findings", "questions", "people", "ideas"]
 TEMPLATE = pathlib.Path(__file__).with_name("kb_roadmap.html")
-# Whose «te toca» (your turn) the page shows: the actors whose «now» names this person. Set it to
-# the KB owner's M-#### when instantiating; empty marks no actor as yours.
-OWNER = ""
 
 
 def plain(text: str) -> str:
+    """Lowercase text without accents, for searching."""
     text = unicodedata.normalize("NFKD", text)
     return "".join(c for c in text if not unicodedata.combining(c)).lower()
 
 
 def registry_labels() -> dict[str, str]:
+    """Each registry ID with its label, shortened, for tooltips."""
     labels = {}
     for name in REGISTRIES:
         for line in (ROOT / "registry" / f"{name}.md").read_text().splitlines():
@@ -75,6 +76,7 @@ def render(md: str, base: pathlib.Path, labels: dict[str, str]) -> str:
 
 
 def inline(text: str, labels: dict[str, str]) -> str:
+    """Escaped text with `code`, **bold** and registry IDs with their label as tooltip."""
     text = html.escape(text, quote=False)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
@@ -87,14 +89,17 @@ def inline(text: str, labels: dict[str, str]) -> str:
 
 
 def page_label(md: pathlib.Path) -> str:
+    """The title of a page, from its first line."""
     first = md.read_text().splitlines()[0].lstrip("# ").strip()
     return first.replace(" — ", " · ")
 
 
 def task_card(task: Task, labels: dict[str, str]) -> dict:
+    """A task as the page shows it, with its notes and its dated history."""
     base = task.file.parent
     plazo = task.fields.get("plazo", "")
     card = {
+        "id": task.tid,
         "text": render(task.text, base, labels),
         "plain": plain(task.text),
         "state": STATES[task.box],
@@ -110,7 +115,7 @@ def task_card(task: Task, labels: dict[str, str]) -> dict:
         "history": [],
     }
     for kind, date, text in task.subs:
-        if kind == "Contexto" and date:
+        if kind in ("Contexto", "Cambio") and date:
             card["history"].append({"date": date, "text": render(text, base, labels)})
         else:
             key = kind.lower()
@@ -118,20 +123,23 @@ def task_card(task: Task, labels: dict[str, str]) -> dict:
     return card
 
 
-def actor_cards(names: dict[str, str]) -> list[dict]:
+def actor_cards(cfg: Config, names: dict[str, str]) -> list[dict]:
+    """The actors, with whoever fills each one now and whether they are the KB owner's."""
+    owner = str(cfg.roadmap.get("owner", ""))
     return [
         {
             "code": a.code,
             "kind": a.kind,
             "what": a.what,
             "now": re.sub(r"M-\d{4}", lambda m: names.get(m.group(0), m.group(0)), a.now),
-            "mine": bool(OWNER) and OWNER in a.now,
+            "mine": bool(owner) and owner in a.now,
         }
-        for a in actors().values()
+        for a in actors(cfg).values()
     ]
 
 
 def project_cards() -> list[dict]:
+    """The projects with their status and period, from their page headers."""
     cards = []
     for md in sorted((ROOT / "projects").glob("*.md")):
         text = md.read_text()
@@ -171,15 +179,17 @@ def open_questions(labels: dict[str, str]) -> list[dict]:
 
 
 def main() -> int:
+    """Write the roadmap page and say how many open tasks it shows."""
     parser = argparse.ArgumentParser(description="Generate the KB roadmap page.")
     parser.add_argument("--out", default=str(ROOT / "roadmap.html"), help="output HTML file")
     args = parser.parse_args()
 
+    cfg = load_config()
     labels = registry_labels()
     data = {
         "today": datetime.date.today().isoformat(),
-        "tasks": [task_card(task, labels) for task in all_tasks() if task.is_open],
-        "actors": actor_cards(person_names()),
+        "tasks": [task_card(task, labels) for task in all_tasks(cfg) if task.is_open],
+        "actors": actor_cards(cfg, person_names()),
         "projects": project_cards(),
         "questions": open_questions(labels),
         "sourceLabels": {k: v for k, v in labels.items() if k.startswith(("R-", "F-", "D-", "I-"))},

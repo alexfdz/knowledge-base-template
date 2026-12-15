@@ -1,6 +1,6 @@
 # Sources & access
 
-> Last updated: 2026-10-26
+> Last updated: 2026-12-15
 > How to reach every source this KB draws on: what it is, who controls it, the tool and account
 > used to get in, a minimal usage example, and the hard-won gotchas. The resource registry
 > ([`registry/resources.md`](registry/resources.md), `R-####`) is the catalog of *what exists*;
@@ -70,4 +70,34 @@ doesn't apply.
 
 ## Sources
 
-*None yet.*
+### Task sheet
+
+Delete this section if the KB has no task sheet (`kb-framework.md` §9).
+
+- **What:** the Google Sheet that mirrors the KB's tasks, so they can be seen and changed from a
+  phone. `make sync` (`scripts/kb_sheet_sync.py`) keeps it in step; the KB keeps each task's
+  detail and history.
+- **Owner:** <role or `M-####`> — the account that owns the sheet.
+- **Access:** gws, through the wrapper named in `[sheet] gws` of `scripts/kb_tasks.toml`, which
+  points gws at that account's config folder. The sheet ID is in `scripts/kb_sheet_state.json`.
+- **Use:** `DRY=1 make sync` shows what would change without writing; `make sync` writes both
+  sides. `python3 scripts/kb_sheet_setup.py` creates a new sheet once, and refuses if
+  `kb_sheet_state.json` exists.
+- **Rules:** one sync at a time (the lock `scripts/.kb_sheet_sync.lock`; if a sync died, delete
+  it). Never recreate a sheet that exists: change it in place, so its ID and links stay. Commit
+  `kb_sheet_state.json` with the notes the sync changed.
+- **Gotchas:**
+  - The sheet uses the es_ES locale: formulas separate arguments with `;`, and `HSTACK` and
+    `CHOOSECOLS` exist.
+  - A formula's `""` is not an empty cell for `FILTER`: test with `Plazo<>""`, not `ISBLANK`.
+  - Dates are serial numbers counted from 1899-12-30; the sync reads them with
+    `valueRenderOption=UNFORMATTED_VALUE`, and the Plazo column needs a date format on the whole
+    column, or new rows show the number.
+  - `repeatCell` skips rows hidden by a filter: format with `updateCells`, or clear the filter
+    first.
+  - Row 1 must be the configured column headers, with nothing to their right; the sync stops if
+    it is not, so that a reordered column never gets another column's values and a column the
+    sync does not know never loses its row when the rows are rewritten.
+  - Every ID in the sheet must carry the KB's prefix; the sync stops on one that does not. After
+    a prefix change, rename the sheet's ID column together with the KB and
+    `kb_sheet_state.json`.

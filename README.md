@@ -27,24 +27,29 @@ effort. It consolidates knowledge, decisions and pending tasks for both humans a
 
 ## Tasks
 
-No external tracker — tasks are in-KB checkboxes with a state (`[ ]` pendiente, `[/]` en
-marcha, `[x]` hecha, `[-]` descartada), `plazo`, `complejidad`, `owner` (one or more actors: roles
-and teams, never people), optional `espera` and `tags`, and `fuente`, with their history in dated
-`Contexto (YYYY-MM-DD)` lines; they are prioritized by a deterministic matrix (see
-[kb-framework.md](kb-framework.md) §9). `make todos` prints the ranked open-task list (filters
-`FUENTE=`, `ACTOR=`, `TAG=`).
+Tasks are in-KB checkboxes with an ID (`<prefix>-0012 · …`), a state (`[ ]` pendiente, `[/]` en
+marcha, `[x]` hecha, `[-]` descartada), `plazo`, `complejidad`, `owner` (one or more actors),
+optional `espera`, `depende`, `tags` and `hoja`, and `fuente`, with their history in dated lines;
+they are prioritized by a deterministic matrix (see [kb-framework.md](kb-framework.md) §9).
+`make todos` prints the ranked open-task list (filters `FUENTE=`, `ACTOR=`, `TAG=`). An optional
+Google Sheet mirrors them for the phone (`make sync`). Per-KB settings live in
+`scripts/kb_tasks.toml`.
 
 ## Integrity
 
-`make check` — duplicate-ID, dangling-reference and task check (`scripts/kb_check.py`), wired as
-a `prek` pre-commit hook.
+`make check` — duplicate-ID and dangling-reference check (`scripts/kb_check.py`) and task check
+(`scripts/kb_tasks.py check`), wired as `prek` pre-commit hooks.
 
 ```sh
 prek install     # once per clone
 make check       # run the integrity check
 make stats       # counts per entity type
 make todos       # ranked open tasks across the KB
+make ids         # give IDs to new open tasks
+make sync        # sync the tasks with the Google Sheet (DRY=1 to preview)
 make roadmap     # roadmap.html: projects, calendar and open tasks with filters
+make test        # tests of the task scripts
+make lint        # lint, format and types of the scripts
 ```
 
 ## LLM context

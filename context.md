@@ -18,11 +18,12 @@ individual. Facts are not subject to authority. Point to the relevant domain pag
 ## Actors
 
 Who can hold a task (`owner:`) and whom a task can wait on (`espera:`), per `kb-framework.md` §9.
-Actors are roles and teams, never people: a task stays the same when the person changes, and the
-**Now** column says whom to ask. Kind `fuera` (an outside party) only serves for `espera:`.
-`make check` rejects an actor that is not in this table; to add one, add a row. The rows below
-are examples: replace them with this subject's actors. To keep the table on another page (e.g. a
-governance domain page), move it and point `ACTORS_PAGE` in `scripts/kb_tasks.py` there.
+Actors are roles and teams, so a task stays the same when the person changes, and the **Now**
+column says whom to ask; where roles make no sense (a personal or two-person KB) an actor can be a
+person (kind `person`). Kind `fuera` (an outside party) only serves for `espera:`. `make check`
+rejects an actor that is not in this table; to add one, add a row. The rows below are examples:
+replace them with this subject's actors. To keep the table on another page (e.g. a governance
+domain page), move it and point `actors_page` in `scripts/kb_tasks.toml` there.
 
 | Actor | Kind | What it is | Now |
 |---|---|---|---|

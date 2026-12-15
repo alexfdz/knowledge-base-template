@@ -35,7 +35,7 @@ for the coming months.>
 
 ## Tasks
 
-- [ ] <task> | plazo: <YYYY-MM-DD or —> | complejidad: low | owner: @<actor> | espera: <optional: @actor or YYYY-MM-DD> | tags: <optional> | fuente: <reunión R-#### · whatsapp R-#### · mail <box>@ sin-leer/leído · drive <account>@ · idea I-#### · hallazgo F-#### · decisión D-####>
+- [ ] <prefix>-#### · <task> | plazo: <YYYY-MM-DD or —> | complejidad: low | owner: @<actor> | espera: <optional: @actor, text or YYYY-MM-DD> | depende: <optional: task IDs> | tags: <optional> | fuente: <reunión R-#### · whatsapp R-#### · mail <box>@ sin-leer/leído · drive <account>@ · idea I-#### · hallazgo F-#### · decisión D-####> | hoja: <optional: text for the sheet>
   - Contexto: <optional: what happened and why it matters>
   - Propuesta: <optional: proposed solution>
   - Enlace: <optional: link to the source>

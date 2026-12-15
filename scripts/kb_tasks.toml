@@ -1,0 +1,55 @@
+# Settings of the task scripts for this KB (kb-framework.md §9). The scripts are the same in every
+# KB; this file is what differs. It stays in the KB: never copy it back to the template.
+
+# Task IDs: <prefix>-0001. One to three capital letters that no other KB of yours uses, so an ID
+# cited anywhere points to one KB only.
+prefix = "T"
+
+# Folders whose notes hold tasks.
+dirs = ["domains", "projects", "teams", "meetings", "lessons-learned", "journal", "people"]
+
+# Heading of the task section. New tasks from the sheet go under it.
+heading = "## Tasks"
+
+# Note where new sheet rows go when their Dónde names no note. Without it they stay in the sheet.
+# inbox = "journal/inbox.md"
+
+# Page with the `## Actors` table: the values of `owner` and of an `espera` that starts with @.
+actors_page = "context.md"
+
+# The template this KB copies the common scripts from. `make check` warns (never fails) when a
+# copy differs. Leave it out to skip the comparison.
+# template = "~/path/to/second-brain-kb-template"
+
+# The Dónde of a note in the sheet. Default: its front-matter title, or its file name.
+[places]
+# "projects/example.md" = "Example"
+
+[roadmap]
+# M-#### of the KB's owner: `make roadmap` marks the actors whose «Now» names them.
+owner = ""
+
+# The Google Sheet that kb_sheet_sync.py keeps in step (sources.md → Task sheet). Leave the
+# section out if the KB has none.
+# [sheet]
+# title = "Tareas · KB <name>"
+# gws = ["scripts/gws_<account>.sh"]   # wrapper that runs gws with the sheet owner's account
+# tab = "Tareas"
+# # Columns, in order: id or num (ID without prefix), tarea, donde, quien, plazo, estado,
+# # espera, depende, novedad (the last dated Contexto).
+# columns = ["tarea", "donde", "quien", "plazo", "estado", "espera", "depende", "id"]
+# headers = { donde = "Proyecto" }      # header names other than the default ones
+# # Fields the KB writes; donde and novedad only come from the KB (left out, the sheet keeps them).
+# kb_writes = ["tarea", "quien", "plazo", "estado", "depende", "donde", "novedad"]
+# sheet_writes = ["tarea", "quien", "plazo", "estado", "depende"]  # [] = new rows stay out too
+# include = "all"           # "all" open tasks get a row, or only those with `hoja:` ("hoja")
+# order = "priority"        # or "id": rows by task number, closed ones in place
+# closed_days = 7           # days a closed task stays in the sheet
+# keep_closed = false       # true: closed tasks never leave the sheet
+# missing_warning_from = 0  # with include = "hoja": warn about tasks from this number on
+# boards = ["Próximos días", "Tablero"]
+# labels = { "@lead" = "Dirección" }  # how the sheet shows an actor (default: handle without @)
+# [sheet.by]                # optional board with one lane per project or person
+# column = "donde"
+# title = "Por proyecto"
+# values = ["Example"]

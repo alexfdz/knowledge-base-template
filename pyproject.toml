@@ -1,0 +1,43 @@
+# Tool settings for the KB scripts. They run with the system python3 and only the standard
+# library: there is nothing to install. `make lint` and `make test` fetch the pinned tools.
+[project]
+name = "second-brain-kb-scripts"
+version = "0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "C90", "PL", "SIM", "RUF", "D"]
+# RUF001-003: «», ·, — and → are the KB's own punctuation, not look-alike characters.
+# PLR2004: dates, column counts and thresholds read better inline.
+ignore = ["D105", "D107", "RUF001", "RUF002", "RUF003", "PLR2004"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-positional-args = 5
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+
+[tool.ty.environment]
+python-version = "3.11"
+extra-paths = ["scripts"]
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+
+[tool.pyright]
+extraPaths = ["scripts"]
