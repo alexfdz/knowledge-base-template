@@ -86,6 +86,8 @@ LABELS = {
     "estado": "Estado",
     "espera": "Esperando a",
     "depende": "Depende de",
+    "donde": "Dónde",
+    "novedad": "Última novedad",
 }
 # A cell the sync could not read: the KB value replaces it, or the cell stays as it was.
 UNREADABLE = "\ufffd"
@@ -419,16 +421,20 @@ def base_of(entry: dict | None) -> dict:
     return base
 
 
+def field_changes(field: str, old: object, new: object) -> list[tuple[str, str, str]]:
+    """The label and the old and new text of each part of a field that changed."""
+    if isinstance(old, tuple) and isinstance(new, tuple):
+        pairs = [("Estado", old[0], new[0]), ("Esperando a", old[1], new[1])]
+    else:
+        pairs = [(LABELS[field], old, new)]
+    if field == "titulo":
+        return [(label, f"«{a}»", f"«{b}»") for label, a, b in pairs if a != b]
+    return [(label, show(a), show(b)) for label, a, b in pairs if a != b]
+
+
 def history_lines(field: str, old: object, new: object, today: str) -> list[str]:
     """The dated lines a change made in the sheet leaves in the KB."""
-    if isinstance(old, tuple) and isinstance(new, tuple):
-        pairs = (("Estado", old[0], new[0]), ("Esperando a", old[1], new[1]))
-        return [
-            f"{label} ({today}, hoja): {a or '—'} → {b or '—'}" for label, a, b in pairs if a != b
-        ]
-    if field == "titulo":
-        return [f"{LABELS[field]} ({today}, hoja): «{old}» → «{new}»"]
-    return [f"{LABELS[field]} ({today}, hoja): {old or '—'} → {new or '—'}"]
+    return [f"{label} ({today}, hoja): {a} → {b}" for label, a, b in field_changes(field, old, new)]
 
 
 def set_estado(task: Task, estado: str, espera: str, warnings: list[str]) -> None:
@@ -491,21 +497,24 @@ def take_from_sheet(task: Task, field: str, row: Row, ctx: Context, plan: Plan) 
 
 
 def show(value: object) -> str:
-    """A merged value as the report shows it."""
-    if isinstance(value, tuple):
-        return f"{value[0]} ({value[1]})" if value[1] else str(value[0])
+    """A cell value as the report and the history show it."""
+    if value == UNREADABLE:
+        return "(unreadable)"
     return "—" if value in (None, "") else str(value)
 
 
-def report_side(tid: str, field: str, side: str, kb_value: object, plan: Plan) -> None:
-    """Report a field the sheet takes from the KB, restores or leaves in conflict."""
-    name = LABELS[field]
+def report_side(tid: str, field: str, side: str, values: tuple[object, object], plan: Plan) -> None:
+    """Report a field the sheet takes from the KB, restores or leaves in conflict.
+
+    `values` are the sheet value and the KB value.
+    """
     if side in ("hoja", "restaura"):
-        plan.report.append(f"hoja ← KB  {tid} {name}: {show(kb_value)}")
+        changes = field_changes(field, *values)
+        plan.report += [f"hoja ← KB  {tid} {label}: {a} → {b}" for label, a, b in changes]
     if side == "restaura":
-        plan.warnings.append(f"{tid}: «{name}» is written by the KB; restored")
+        plan.warnings.append(f"{tid}: «{LABELS[field]}» is written by the KB; restored")
     elif side == "conflicto":
-        plan.warnings.append(f"{tid}: «{name}» changed on both sides; left as it is")
+        plan.warnings.append(f"{tid}: «{LABELS[field]}» changed on both sides; left as it is")
 
 
 def stop_waiting(row: Row, base: dict) -> None:
@@ -531,24 +540,27 @@ def merge_task(task: Task, row: Row, entry: dict | None, ctx: Context, plan: Pla
         if side == "kb":
             take_from_sheet(task, field, row, ctx, plan)
         else:
-            report_side(task.tid, field, side, kb[field], plan)
+            report_side(task.tid, field, side, (row.merged(field), kb[field]), plan)
         if side in ("", "conflicto"):
             sheet_kept[field] = row.merged(field)
         if side == "conflicto" or (side == "" and unreadable(row.merged(field))):
             plan.held.setdefault(task.tid, {})[field] = base.get(field, MISSING)
     if task.render() != original:
         plan.kb_lines[(task.rel, task.line)] = task.render()
-    return final_row(task, row, sheet_kept, ctx)
+    return final_row(task, row, sheet_kept, ctx, plan)
 
 
-def final_row(task: Task, row: Row, sheet_kept: dict[str, object], ctx: Context) -> Row:
+def final_row(task: Task, row: Row, sheet_kept: dict[str, object], ctx: Context, plan: Plan) -> Row:
     """The row to write: the task's values, with the cells the sheet keeps."""
     final = task_row(task, ctx)
     for field, value in sheet_kept.items():
         final.set_merged(field, value)
     for column in KB_ONLY:
+        old, new = getattr(row, column), getattr(final, column)
         if column not in ctx.scfg.kb_writes:
-            setattr(final, column, getattr(row, column))
+            setattr(final, column, old)
+        elif column in ctx.scfg.columns and old != new:
+            report_side(task.tid, column, "hoja", (old, new), plan)
     final.raw = row.raw
     return final
 

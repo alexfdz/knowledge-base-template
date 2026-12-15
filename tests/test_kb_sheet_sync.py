@@ -452,9 +452,25 @@ class TestPlan:
         written = sync.row_cells(p.rows[0], scfg)
         if kb_writes:
             assert written[2:5] == ["Ana", "", "Pendiente"]
+            assert "hoja ← KB  XT-0001 Quién: (unreadable) → Ana" in p.report
         else:
             assert written[2:5] == ["Tesoreria", "mañana", "Quizá"]
             assert p.state["XT-0001"] == base("A", None, "Pendiente")
+
+    def test_the_report_names_each_cell_the_kb_changes(self) -> None:
+        scfg = sync.SheetConfig(title="T", gws=("g",), columns=(*sync.DEFAULT_COLUMNS, "novedad"))
+        ctx, tasks = kb(
+            "- [ ] XT-0001 · A | plazo: — | complejidad: low | owner: @ana | espera: @ana",
+            "  - Contexto (2026-11-20): Llamada (tel).",
+            scfg=scfg,
+        )
+        state = {"XT-0001": base("A", None, "Esperando", espera="Bea")}
+        sheet = row("XT-0001", "A", None, "Esperando", espera="Bea", donde="Otra")
+        assert plan(ctx, tasks, [sheet], state).report == [
+            "hoja ← KB  XT-0001 Esperando a: Bea → Ana",
+            "hoja ← KB  XT-0001 Dónde: Otra → Huerto",
+            "hoja ← KB  XT-0001 Última novedad: — → 20-11: Llamada (tel).",
+        ]
 
     def test_a_sheet_that_writes_nothing_takes_no_new_rows(self) -> None:
         scfg = sync.SheetConfig(title="T", gws=("g",), sheet_writes=frozenset())
