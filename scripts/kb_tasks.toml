@@ -39,9 +39,11 @@ owner = ""
 # # espera, depende, novedad (the last dated Contexto).
 # columns = ["tarea", "donde", "quien", "plazo", "estado", "espera", "depende", "id"]
 # headers = { donde = "Proyecto" }      # header names other than the default ones
-# kb_writes = ["tarea", "quien", "plazo", "estado", "depende"]     # fields the KB writes
-# sheet_writes = ["tarea", "quien", "plazo", "estado", "depende"]  # fields the sheet writes
+# # Fields the KB writes; donde and novedad only come from the KB (left out, the sheet keeps them).
+# kb_writes = ["tarea", "quien", "plazo", "estado", "depende", "donde", "novedad"]
+# sheet_writes = ["tarea", "quien", "plazo", "estado", "depende"]  # [] = new rows stay out too
 # include = "all"           # "all" open tasks get a row, or only those with `hoja:` ("hoja")
+# order = "priority"        # or "id": rows by task number, closed ones in place
 # closed_days = 7           # days a closed task stays in the sheet
 # keep_closed = false       # true: closed tasks never leave the sheet
 # missing_warning_from = 0  # with include = "hoja": warn about tasks from this number on

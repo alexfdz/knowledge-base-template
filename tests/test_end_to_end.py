@@ -110,9 +110,9 @@ def test_a_sync_round_trip(kb: pathlib.Path) -> None:
     state = json.loads((kb / "scripts" / "kb_sheet_state.json").read_text())["tareas"]
     today = state["XT-0001"]["cerrada"]
     assert note[4:12] == [
-        "- [ ] XT-0002 · Comprar semillas | plazo: 2026-12-01 | complejidad: low | owner: @ana",
         "- [ ] XT-0003 · Regar | plazo: 2026-12-01 | complejidad: medium | owner: @ana",
         f"  - Creada en la hoja el {today}.",
+        "- [ ] XT-0002 · Comprar semillas | plazo: 2026-12-01 | complejidad: low | owner: @ana",
         "- [x] XT-0001 · Pedir agua | plazo: — | complejidad: medium | owner: @bea",
         "  - Contexto: el riego necesita la toma.",
         f"  - Estado ({today}, hoja): Esperando → Hecha",

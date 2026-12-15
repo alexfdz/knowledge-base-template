@@ -70,9 +70,11 @@ WRITABLE = {"tarea": "titulo", "quien": "quien", "plazo": "plazo", "estado": "es
 WRITABLE["depende"] = "depende"
 MERGED = tuple(WRITABLE.values())
 FIELD_COLUMN = {field: column for column, field in WRITABLE.items()}
+# Columns only the KB fills; out of kb_writes, the sync keeps what the cell says.
+KB_ONLY = ("donde", "novedad")
 SHEET_KEYS = {"title", "gws", "tab", "columns", "headers", "kb_writes", "sheet_writes"}
 SHEET_KEYS |= {"include", "closed_days", "keep_closed", "missing_warning_from", "labels"}
-SHEET_KEYS |= {"boards", "by", "filter_views"}
+SHEET_KEYS |= {"boards", "by", "filter_views", "order"}
 ESTADOS = ("Pendiente", "En marcha", "Esperando", "Hecha", "Descartada")
 CLOSED = {"Hecha", "Descartada"}
 BOX_ESTADO = {" ": "Pendiente", "/": "En marcha", "x": "Hecha", "-": "Descartada"}
@@ -85,7 +87,7 @@ LABELS = {
     "espera": "Esperando a",
     "depende": "Depende de",
 }
-# A cell the sync could not read. Never written: the KB value replaces it.
+# A cell the sync could not read: the KB value replaces it, or the cell stays as it was.
 UNREADABLE = "\ufffd"
 MISSING = object()  # a field the last sync did not record
 SHEETS_EPOCH = dt.date(1899, 12, 30)
@@ -94,6 +96,8 @@ WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
 SUBITEM_RE = re.compile(r"^(\s+)- ")
 DEP_SPLIT_RE = re.compile(r"[,;\s]+")
 DMY_RE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+DAY_MONTH_RE = re.compile(r"(\d{1,2})-(\d{1,2})")
+ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class SyncError(Exception):
@@ -109,9 +113,10 @@ class SheetConfig:
     tab: str = "Tareas"
     columns: tuple[str, ...] = DEFAULT_COLUMNS
     headers: dict[str, str] = dataclasses.field(default_factory=dict)
-    kb_writes: frozenset[str] = frozenset(MERGED)
+    kb_writes: frozenset[str] = frozenset((*MERGED, *KB_ONLY))
     sheet_writes: frozenset[str] = frozenset(MERGED)
     include: str = "all"
+    order: str = "priority"  # or "id": rows by task number, closed ones in place
     closed_days: int = 7
     keep_closed: bool = False
     missing_warning_from: int = 0
@@ -139,10 +144,16 @@ class SheetConfig:
 
 
 def _writable(values: list[str], key: str) -> frozenset[str]:
-    unknown = sorted(set(values) - set(WRITABLE))
+    names = {**WRITABLE, **{c: c for c in KB_ONLY}} if key == "kb_writes" else WRITABLE
+    unknown = sorted(set(values) - set(names))
     if unknown:
-        raise ConfigError(f"[sheet] {key}: unknown {unknown}; use some of {sorted(WRITABLE)}")
-    return frozenset(WRITABLE[v] for v in values)
+        raise ConfigError(f"[sheet] {key}: unknown {unknown}; use some of {sorted(names)}")
+    return frozenset(names[v] for v in values)
+
+
+def _choice(raw: dict, key: str, choices: tuple[str, ...]) -> None:
+    if raw.get(key, choices[0]) not in choices:
+        raise ConfigError(f"[sheet] {key} must be one of {list(choices)}")
 
 
 def _columns(raw: dict) -> tuple[str, ...]:
@@ -171,8 +182,8 @@ def sheet_config(cfg: Config) -> SheetConfig:
     for key in ("kb_writes", "sheet_writes"):
         if key in raw:
             raw[key] = _writable(raw[key], key)
-    if raw.get("include", "all") not in ("all", "hoja"):
-        raise ConfigError('[sheet] include must be "all" or "hoja"')
+    _choice(raw, "include", ("all", "hoja"))
+    _choice(raw, "order", ("priority", "id"))
     if "boards" in raw:
         raw["boards"] = tuple(raw["boards"])
     if "by" in raw:
@@ -202,6 +213,8 @@ class Row:
     espera: str = ""
     depende: str = ""
     novedad: str = ""
+    # What an unreadable cell said, by column: written back unless the KB replaces it.
+    raw: dict[str, object] = dataclasses.field(default_factory=dict)
 
     def merged(self, field: str) -> object:
         """A merged field's value; `estado` is the pair (Estado, Esperando a)."""
@@ -240,6 +253,8 @@ class Context:
     scfg: SheetConfig
     notes: dict[str, list[str]]
     handles: dict[str, str]  # sheet label → @handle, for the actors that can hold work
+    waits: dict[str, str] = dataclasses.field(default_factory=dict)  # same, for every actor
+    today: dt.date = dataclasses.field(default_factory=dt.date.today)
     number: int = 1
 
     def new_id(self) -> str:
@@ -258,6 +273,52 @@ def clean_text(text: str) -> str:
     """The task text as the sheet shows it: wiki-links as their label, no code quotes."""
     text = WIKILINK_RE.sub(lambda m: m.group(2) or m.group(1), text)
     return text.replace("`", "").strip()
+
+
+def unreadable(value: object) -> bool:
+    """Whether a sheet value, or part of the estado pair, could not be read."""
+    return value == UNREADABLE or (isinstance(value, tuple) and UNREADABLE in value)
+
+
+def espera_cell(espera: str, scfg: SheetConfig) -> str:
+    """`espera` as the sheet shows it: actors by their label, dates as d-m."""
+    return ", ".join(_wait_label(p.strip(), scfg) for p in espera.split(",") if p.strip())
+
+
+def _wait_label(part: str, scfg: SheetConfig) -> str:
+    if part.startswith("@"):
+        return scfg.label(part)
+    if ISO_DATE_RE.fullmatch(part):
+        try:
+            day = dt.date.fromisoformat(part)
+        except ValueError:
+            return part
+        return f"{day.day}-{day.month}"
+    return part
+
+
+def espera_from_cell(text: str, ctx: Context) -> str:
+    """«Esperando a» in KB terms: labels as handles, a d-m as its next date from today."""
+    return ", ".join(_wait_handle(p.strip(), ctx) for p in text.split(",") if p.strip())
+
+
+def _wait_handle(part: str, ctx: Context) -> str:
+    if part in ctx.waits:
+        return ctx.waits[part]
+    if m := DAY_MONTH_RE.fullmatch(part):
+        return next_date(int(m.group(1)), int(m.group(2)), ctx.today) or part
+    return part
+
+
+def next_date(day: int, month: int, today: dt.date) -> str | None:
+    """The ISO date of the next day-month on or after today; None if there is no such day."""
+    try:
+        date = dt.date(today.year, month, day)
+        if date < today:
+            date = dt.date(today.year + 1, month, day)
+    except ValueError:
+        return None
+    return date.isoformat()
 
 
 def kb_estado(task: Task) -> str:
@@ -285,7 +346,7 @@ def novedad(task: Task) -> str:
     dated = [(date, text) for kind, date, text in task.subs if kind == "Contexto" and date]
     if not dated:
         return ""
-    date, text = max(dated, key=lambda d: d[0])
+    date, text = sorted(dated, key=lambda d: d[0])[-1]
     day = dt.date.fromisoformat(date)
     return f"{day.day}-{day.month}: {text}"
 
@@ -297,7 +358,7 @@ def task_values(task: Task, scfg: SheetConfig) -> dict[str, object]:
         "titulo": task.fields.get("hoja") or clean_text(task.text),
         "quien": ", ".join(scfg.label(h) for h in task.owners),
         "plazo": task.due,
-        "estado": (kb_estado(task), espera),
+        "estado": (kb_estado(task), espera_cell(espera, scfg)),
         "depende": normalize_depende(task.fields.get("depende", "")),
     }
 
@@ -329,7 +390,7 @@ def decide(kb: object, sheet: object, base: dict, field: str, writes: tuple[bool
     kb_writes, sheet_writes = writes
     if sheet == kb:
         return ""
-    if sheet == UNREADABLE or (isinstance(sheet, tuple) and UNREADABLE in sheet):
+    if unreadable(sheet):
         return "hoja" if kb_writes else ""
     has_base, last = field in base, base.get(field)
     if kb_writes and sheet_writes:
@@ -394,7 +455,7 @@ def set_estado(task: Task, estado: str, espera: str, warnings: list[str]) -> Non
 def set_field(task: Task, field: str, value: object, ctx: Context, warnings: list[str]) -> None:
     """Apply a sheet value of a merged field to the task."""
     if field == "estado" and isinstance(value, tuple):
-        set_estado(task, value[0], value[1], warnings)
+        set_estado(task, value[0], espera_from_cell(value[1], ctx), warnings)
         return
     text = "" if value is None else str(value)
     if field == "titulo":
@@ -447,12 +508,22 @@ def report_side(tid: str, field: str, side: str, kb_value: object, plan: Plan) -
         plan.warnings.append(f"{tid}: «{name}» changed on both sides; left as it is")
 
 
+def stop_waiting(row: Row, base: dict) -> None:
+    """Leaving Esperando with «Esperando a» untouched ends the wait: the cell counts as empty."""
+    last = base.get("estado")
+    if not (isinstance(last, tuple) and last[0] == "Esperando"):
+        return
+    if row.estado not in ("Esperando", UNREADABLE) and row.espera == last[1]:
+        row.espera = ""
+
+
 def merge_task(task: Task, row: Row, entry: dict | None, ctx: Context, plan: Plan) -> Row:
     """Reconcile a KB task with its row; return the row to write and record the changes."""
     base, kb = base_of(entry), task_values(task, ctx.scfg)
     if "espera" not in ctx.scfg.columns:
         waiting = row.estado == "Esperando" and task.is_open
-        row.espera = task.fields.get("espera", "") if waiting else ""
+        row.espera = espera_cell(task.fields.get("espera", ""), ctx.scfg) if waiting else ""
+    stop_waiting(row, base)
     original, sheet_kept = task.render(), {}
     for field in ctx.scfg.merged():
         writes = writes_for(task, field, ctx.scfg)
@@ -463,13 +534,22 @@ def merge_task(task: Task, row: Row, entry: dict | None, ctx: Context, plan: Pla
             report_side(task.tid, field, side, kb[field], plan)
         if side in ("", "conflicto"):
             sheet_kept[field] = row.merged(field)
-        if side == "conflicto":
+        if side == "conflicto" or (side == "" and unreadable(row.merged(field))):
             plan.held.setdefault(task.tid, {})[field] = base.get(field, MISSING)
     if task.render() != original:
         plan.kb_lines[(task.rel, task.line)] = task.render()
+    return final_row(task, row, sheet_kept, ctx)
+
+
+def final_row(task: Task, row: Row, sheet_kept: dict[str, object], ctx: Context) -> Row:
+    """The row to write: the task's values, with the cells the sheet keeps."""
     final = task_row(task, ctx)
     for field, value in sheet_kept.items():
         final.set_merged(field, value)
+    for column in KB_ONLY:
+        if column not in ctx.scfg.kb_writes:
+            setattr(final, column, getattr(row, column))
+    final.raw = row.raw
     return final
 
 
@@ -544,6 +624,7 @@ def parse_row(n: int, values: list, ctx: Context, warnings: list[str]) -> Row | 
     except ValueError:
         warnings.append(f"fila {n}: Plazo «{cells['plazo']}» is not a date; ignored")
         row.plazo = UNREADABLE
+    row.raw = {c: cells[c] for c in ("quien", "plazo", "estado") if getattr(row, c) == UNREADABLE}
     return row
 
 
@@ -555,7 +636,7 @@ def new_task_from_row(row: Row, rel: str, ctx: Context) -> Task:
     if owners:
         fields["owner"] = ", ".join(owners)
     if row.espera or row.estado == "Esperando":
-        fields["espera"] = row.espera or "?"
+        fields["espera"] = espera_from_cell(row.espera, ctx) or "?"
     if row.depende:
         fields["depende"] = row.depende
     if ctx.scfg.include == "hoja":
@@ -576,6 +657,10 @@ def target_note(row: Row, ctx: Context) -> str | None:
 
 def add_new_row(row: Row, ctx: Context, plan: Plan) -> Row | None:
     """Plan the KB task of a new sheet row and return its row; None if it stays out."""
+    if not ctx.scfg.sheet_writes:
+        plan.warnings.append(f"new row «{row.titulo}»: the sheet writes nothing; add it in the KB")
+        plan.kept_rows.append(row)
+        return None
     rel = target_note(row, ctx)
     if rel is None:
         plan.warnings.append(f"new row «{row.titulo}»: no note for Dónde «{row.donde}»; kept out")
@@ -664,6 +749,8 @@ def order_rows(
         plan.state[tid] = entry
     ordered = [row for _, row in sorted(open_rows, key=lambda r: r[0])]
     ordered += [row for _, _, row in sorted(closed, key=lambda c: (c[0], c[1]), reverse=True)]
+    if ctx.scfg.order == "id":
+        ordered.sort(key=lambda row: row.tid)
     plan.rows = ordered + plan.kept_rows
     plan.state = {k: plan.state[k] for k in sorted(plan.state)}
 
@@ -685,7 +772,7 @@ def plan_sync(
     tasks: list[Task], rows: list[Row], state: dict, ctx: Context, today: dt.date
 ) -> Plan:
     """Work out the changes of a sync without writing anything."""
-    plan = Plan(today=today.isoformat())
+    plan, ctx.today = Plan(today=today.isoformat()), today
     used = {t.tid for t in tasks if t.tid} | {r.tid for r in rows if r.tid} | set(state)
     for rel, new in assign_ids(ctx.cfg, tasks, used).items():
         for number, tid in new.items():
@@ -700,11 +787,19 @@ def plan_sync(
     return plan
 
 
+def note_indent(lines: list[str]) -> str:
+    """The indent of the note's first sub-item, or the default one."""
+    for line in lines:
+        if m := SUBITEM_RE.match(line):
+            return m.group(1)
+    return DEFAULT_INDENT
+
+
 def sub_indent(lines: list[str], index: int) -> str:
-    """The indent of a task's sub-items, or the default one."""
+    """The indent of a task's sub-items, or the note's."""
     if index + 1 < len(lines) and (m := SUBITEM_RE.match(lines[index + 1])):
         return m.group(1)
-    return DEFAULT_INDENT
+    return note_indent(lines)
 
 
 def block_end(lines: list[str], index: int) -> int:
@@ -718,17 +813,17 @@ def block_end(lines: list[str], index: int) -> int:
 
 
 def insert_point(lines: list[str], heading: str) -> int:
-    """Where a new task goes: after the last open task of the section, or under its heading."""
+    """Where new tasks go: before the section's first task, or after its last line of text."""
     start = lines.index(heading) + 1
     end = start
     while end < len(lines) and not lines[end].startswith(("## ", "---")):
         end += 1
-    open_lines = [i for i in range(start, end) if lines[i].startswith(("- [ ]", "- [/]"))]
-    if open_lines:
-        return block_end(lines, open_lines[-1])
     at = start
-    while at < end and not lines[at].strip():
-        at += 1
+    for index in range(start, end):
+        if lines[index].startswith("- ["):
+            return index
+        if lines[index].strip():
+            at = index + 1
     return at
 
 
@@ -748,10 +843,10 @@ def apply_to_file(lines: list[str], rel: str, plan: Plan, heading: str) -> list[
             out[index] = plan.kb_lines[(rel, number)]
     new = [t for t in plan.kb_new if t.rel == rel]
     if new:
-        at = insert_point(out, heading)
+        at, indent = insert_point(out, heading), note_indent(out)
         block = []
         for task in new:
-            block += [task.render(), f"{DEFAULT_INDENT}- Creada en la hoja el {plan.today}."]
+            block += [task.render(), f"{indent}- Creada en la hoja el {plan.today}."]
         out[at:at] = block
     return out
 
@@ -773,13 +868,16 @@ def row_cells(row: Row, scfg: SheetConfig) -> list:
         "num": int(row.tid.split("-")[1]) if "-" in row.tid else row.tid,
         "tarea": row.titulo,
         "donde": row.donde,
-        "quien": "" if row.quien == UNREADABLE else row.quien,
+        "quien": row.quien,
         "plazo": plazo_to_cell(row.plazo),
-        "estado": "" if row.estado == UNREADABLE else row.estado,
+        "estado": row.estado,
         "espera": row.espera,
         "depende": row.depende,
         "novedad": row.novedad,
     }
+    for column, value in (("quien", row.quien), ("plazo", row.plazo), ("estado", row.estado)):
+        if value == UNREADABLE:
+            cells[column] = row.raw.get(column, "")
     return [cells[column] for column in scfg.columns]
 
 
@@ -815,21 +913,32 @@ def read_rows(spreadsheet_id: str, ctx: Context) -> tuple[list[Row], list[str], 
     """The rows of the task tab, the format warnings and how many rows there were.
 
     Raises:
-        SyncError: if the header row does not match the configured columns.
+        SyncError: if the header row is not the configured columns (with nothing to their
+            right, which would lose its row when the rows are rewritten), or a row's ID is not
+            one of this KB's (after a prefix change, rename the sheet's IDs too).
     """
     scfg = ctx.scfg
-    last = column_letter(len(scfg.columns) - 1)
-    params = {"spreadsheetId": spreadsheet_id, "range": f"{scfg.tab}!A1:{last}"}
+    params = {"spreadsheetId": spreadsheet_id, "range": scfg.tab}
     params |= {"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}
     values = gws(scfg, "sheets", "spreadsheets", "values", "get", params=params).get("values", [])
     expected = [scfg.header(c) for c in scfg.columns]
     found = [str(v).strip() for v in (values[0] if values else [])]
-    if found[: len(expected)] != expected:
+    while found and not found[-1]:
+        found.pop()
+    if found != expected:
         raise SyncError(f"row 1 of «{scfg.tab}» is {found}, but kb_tasks.toml says {expected}")
-    rows, warnings = [], []
+    rows, warnings, foreign = [], [], []
     for n, cells in enumerate(values[1:], 2):
         if row := parse_row(n, list(cells), ctx, warnings):
             rows.append(row)
+            if row.tid and not ctx.cfg.tid_re.fullmatch(row.tid):
+                foreign.append(f"fila {n} «{row.tid}»")
+    if foreign:
+        shown = ", ".join(foreign[:5]) + (" …" if len(foreign) > 5 else "")
+        raise SyncError(
+            f"{len(foreign)} row ID(s) are not {ctx.cfg.prefix}-####: {shown}. Fix the ID column; "
+            "after a prefix change, rename the sheet's IDs with the KB's and the state's"
+        )
     return rows, warnings, len(values) - 1
 
 
@@ -897,8 +1006,9 @@ def run(dry_run: bool) -> int:
         raise SyncError(f"missing {STATE_FILE.name}: create the sheet with kb_sheet_setup.py")
     saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     notes, tasks = read_kb(cfg)
-    handles = {scfg.label(c): c for c, a in actors(cfg).items() if a.kind != "fuera"}
-    ctx = Context(cfg, scfg, notes, handles)
+    known = actors(cfg)
+    handles = {scfg.label(c): c for c, a in known.items() if a.kind != "fuera"}
+    ctx = Context(cfg, scfg, notes, handles, waits={scfg.label(c): c for c in known})
     rows, warnings, old_count = read_rows(saved["spreadsheet_id"], ctx)
     plan = plan_sync(tasks, rows, saved.get("tareas", {}), ctx, dt.date.today())
     plan.warnings[:0] = warnings

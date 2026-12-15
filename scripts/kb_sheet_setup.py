@@ -372,10 +372,19 @@ def tab_requests(sheet: Sheet, sheet_id: int, owners: list[str]) -> list[dict]:
     return reqs
 
 
-def howto(scfg: SheetConfig, boards: list[str]) -> list[str]:
-    """The «Cómo se usa» lines, numbered, from the configured columns and boards."""
+def new_task_step(scfg: SheetConfig, inbox: bool) -> str:
+    """The «Cómo se usa» step for a new task: where it goes in the KB."""
+    tab, has_donde = scfg.tab, "donde" in scfg.columns
+    if not (has_donde or inbox):
+        return f"Las tareas nuevas se escriben en el KB; la sincronización las trae a «{tab}»."
+    where = " y elige su Dónde" if has_donde else ""
+    step = f"Tarea nueva: escríbela al final de «{tab}»{where}, y deja el ID vacío."
+    return step if inbox else f"{step} Sin Dónde no entra en el KB."
+
+
+def howto(scfg: SheetConfig, boards: list[str], inbox: bool) -> list[str]:
+    """The «Cómo se usa» lines, numbered, from the configured columns, boards and inbox."""
     tab = scfg.tab
-    where = " y elige su Dónde" if "donde" in scfg.columns else ""
     steps = [
         f"{', '.join(f'«{b}»' for b in boards)} se actualizan solos desde «{tab}». "
         "Ahí solo se mira.",
@@ -384,16 +393,19 @@ def howto(scfg: SheetConfig, boards: list[str]) -> list[str]:
     if "espera" in scfg.columns:
         steps.append(
             "Si una tarea espera a alguien, escribe a quién en «Esperando a» y pon el Estado "
-            "en «Esperando»."
+            "en «Esperando». Para dejar de esperar, cambia el Estado: el KB borra «Esperando a»."
         )
     if "depende" in scfg.columns:
         steps.append(
             "«Depende de» lleva los ID de las tareas que tienen que acabar antes, "
             "separados por comas."
         )
+    closed = "No borres filas: márcalas Hecha o Descartada. El KB las guarda."
+    if not scfg.keep_closed:
+        closed += f" Salen de «{tab}» a los {scfg.closed_days} días."
     steps += [
-        f"Tarea nueva: escríbela al final de «{tab}»{where}, y deja el ID vacío.",
-        "No borres filas: márcalas Hecha o Descartada. El KB las guarda.",
+        new_task_step(scfg, inbox),
+        closed,
         "El detalle y la historia de cada tarea están en el KB. La sincronización "
         "(make sync) lleva tus cambios al KB y pone el ID.",
         "Para ver solo lo tuyo: Datos → Vistas de filtro (en el móvil, el icono del embudo).",
@@ -433,7 +445,7 @@ def main() -> int:
             {"range": f"{scfg.tab}!A1", "values": [[scfg.header(c) for c in scfg.columns]]},
             {
                 "range": f"'{HOWTO_TAB}'!A1",
-                "values": [[line] for line in howto(scfg, list(boards))],
+                "values": [[line] for line in howto(scfg, list(boards), bool(cfg.inbox))],
             },
         ]
         reqs = tab_requests(sheet, ids[scfg.tab], owners)

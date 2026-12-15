@@ -113,7 +113,20 @@ class TestSetup:
 
     def test_howto_numbers_only_the_steps_there_are(self) -> None:
         lean = sync.SheetConfig(title="T", gws=("g",), columns=("tarea", "plazo", "estado", "id"))
-        lines = setup.howto(lean, ["Tablero"])
+        lines = setup.howto(lean, ["Tablero"], inbox=False)
         assert lines[0] == "Cómo se usa"
         assert [line.split(".")[0] for line in lines[1:]] == [str(n) for n in range(1, 8)]
-        assert len(setup.howto(SCFG, ["Tablero"])) == 10
+        assert (
+            lines[3]
+            == "3. Las tareas nuevas se escriben en el KB; la sincronización las trae a «Tareas»."
+        )
+        assert len(setup.howto(SCFG, ["Tablero"], inbox=True)) == 10
+
+    def test_howto_tells_how_to_stop_waiting_and_when_rows_leave(self) -> None:
+        text = "\n".join(setup.howto(SCFG, ["Tablero"], inbox=False))
+        assert "Para dejar de esperar, cambia el Estado: el KB borra «Esperando a»." in text
+        assert "y deja el ID vacío. Sin Dónde no entra en el KB." in text
+        assert "Salen de «Tareas» a los 7 días." in text
+        kept = sync.SheetConfig(title="T", gws=("g",), keep_closed=True)
+        text = "\n".join(setup.howto(kept, ["Tablero"], inbox=True))
+        assert "Salen de" not in text and "Sin Dónde" not in text

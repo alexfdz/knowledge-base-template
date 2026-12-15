@@ -41,8 +41,10 @@ def base(titulo: str, plazo: str | None, estado: str, **kw: str) -> dict:
 def row(
     tid: str, titulo: str, plazo: str | None = None, estado: str = "Pendiente", **kw: str
 ) -> sync.Row:
-    fields = {"donde": "Huerto", "quien": "Ana"} | kw
-    return sync.Row(tid=tid, titulo=titulo, plazo=plazo, estado=estado, **fields)
+    made = sync.Row(tid=tid, titulo=titulo, plazo=plazo, estado=estado)
+    for field, value in ({"donde": "Huerto", "quien": "Ana"} | kw).items():
+        setattr(made, field, value)
+    return made
 
 
 def plan(ctx: sync.Context, tasks: list[kt.Task], rows: list[sync.Row], state: dict) -> sync.Plan:
@@ -63,6 +65,12 @@ class TestSheetConfig:
             "Ana",
         )
 
+    def test_the_kb_writes_its_own_columns_by_default(self) -> None:
+        scfg = sync.sheet_config(self.cfg())
+        assert {"donde", "novedad"} <= scfg.kb_writes
+        assert not {"donde", "novedad"} & scfg.sheet_writes
+        assert sync.sheet_config(self.cfg(kb_writes=["novedad"])).kb_writes == {"novedad"}
+
     def test_writes_use_the_column_names(self) -> None:
         scfg = sync.sheet_config(self.cfg(kb_writes=["plazo", "estado"], sheet_writes=[]))
         assert (scfg.kb_writes, scfg.sheet_writes) == (frozenset({"plazo", "estado"}), frozenset())
@@ -81,7 +89,9 @@ class TestSheetConfig:
             ({"columns": ["tarea", "fecha", "id"]}, "unknown \\['fecha'\\]"),
             ({"columns": ["tarea", "plazo"]}, "an `id` or `num`"),
             ({"kb_writes": ["titulo"]}, "kb_writes: unknown"),
+            ({"sheet_writes": ["novedad"]}, "sheet_writes: unknown"),
             ({"include": "some"}, "include must be"),
+            ({"order": "fecha"}, "order must be"),
             ({"by": {"column": "plazo", "title": "X", "values": ["a"]}}, "column must be"),
             ({"by": {"column": "donde", "title": "X", "values": []}}, "list of `values`"),
         ],
@@ -272,6 +282,34 @@ class TestPlan:
         )
         assert p.kb_history[(HUERTO, 3)][1] == "Esperando a (2026-11-22, hoja): Bea → —"
 
+    @pytest.mark.parametrize(("estado", "box"), [("Pendiente", " "), ("En marcha", "/")])
+    def test_changing_only_the_state_stops_waiting(self, estado: str, box: str) -> None:
+        ctx, tasks = kb(
+            "- [ ] XT-0002 · A | plazo: — | complejidad: low | owner: @ana | espera: Bea"
+        )
+        state = {"XT-0002": base("A", None, "Esperando", espera="Bea")}
+        p = plan(ctx, tasks, [row("XT-0002", "A", None, estado, espera="Bea")], state)
+        assert (
+            p.kb_lines[(HUERTO, 3)]
+            == f"- [{box}] XT-0002 · A | plazo: — | complejidad: low | owner: @ana"
+        )
+        assert p.kb_history[(HUERTO, 3)] == [
+            f"Estado (2026-11-22, hoja): Esperando → {estado}",
+            "Esperando a (2026-11-22, hoja): Bea → —",
+        ]
+        assert (p.rows[0].estado, p.rows[0].espera) == (estado, "")
+        assert not p.warnings
+
+    def test_changing_the_state_and_whom_keeps_waiting(self) -> None:
+        ctx, tasks = kb(
+            "- [ ] XT-0002 · A | plazo: — | complejidad: low | owner: @ana | espera: Bea"
+        )
+        state = {"XT-0002": base("A", None, "Esperando", espera="Bea")}
+        p = plan(ctx, tasks, [row("XT-0002", "A", None, "Pendiente", espera="Carla")], state)
+        assert p.kb_lines[(HUERTO, 3)].endswith("| espera: Carla")
+        assert (p.rows[0].estado, p.rows[0].espera) == ("Esperando", "Carla")
+        assert any("now waiting" in w for w in p.warnings)
+
     def test_closing_a_waiting_task_drops_espera(self) -> None:
         ctx, tasks = kb("- [ ] XT-0002 · A | plazo: — | complejidad: low | espera: Bea")
         state = {"XT-0002": base("A", None, "Esperando", espera="Bea", quien="")}
@@ -372,6 +410,60 @@ class TestPlan:
         p = plan(ctx, tasks, [row("XT-0001", "Viejo", None, "Hecha")], state)
         assert [r.tid for r in p.rows] == ["XT-0001"]
 
+    def test_rows_in_id_order_keep_closed_ones_in_place(self) -> None:
+        scfg = sync.SheetConfig(title="T", gws=("g",), order="id", keep_closed=True)
+        ctx, tasks = kb(
+            "- [ ] XT-0003 · C | plazo: 2026-11-23 | complejidad: low | owner: @ana",
+            "- [x] XT-0002 · B | plazo: — | complejidad: low | owner: @ana",
+            "- [ ] XT-0001 · A | plazo: — | complejidad: low | owner: @ana",
+            scfg=scfg,
+        )
+        state = {"XT-0002": base("B", None, "Hecha", cerrada="2026-10-01")}
+        p = plan(ctx, tasks, [row("XT-0002", "B", None, "Hecha")], state)
+        assert [r.tid for r in p.rows] == ["XT-0001", "XT-0002", "XT-0003"]
+
+    def test_columns_out_of_kb_writes_keep_the_sheet_cells(self) -> None:
+        scfg = sync.SheetConfig(
+            title="T", gws=("g",), columns=(*sync.DEFAULT_COLUMNS, "novedad"), kb_writes=frozenset()
+        )
+        ctx, tasks = kb(
+            "- [ ] XT-0001 · A | plazo: — | complejidad: low | owner: @ana",
+            "  - Contexto (2026-11-20): Largo, con M-0001 (mail).",
+            scfg=scfg,
+        )
+        sheet = row("XT-0001", "A", donde="Otra", novedad="20-11: corto")
+        p = plan(ctx, tasks, [sheet], {"XT-0001": base("A", None, "Pendiente")})
+        assert (p.rows[0].donde, p.rows[0].novedad) == ("Otra", "20-11: corto")
+        ctx, tasks = kb(*[t.render() for t in tasks], "  - Contexto (2026-11-20): Largo (mail).")
+        p = plan(ctx, tasks, [sheet], {"XT-0001": base("A", None, "Pendiente")})
+        assert (p.rows[0].donde, p.rows[0].novedad) == ("Huerto", "20-11: Largo (mail).")
+
+    @pytest.mark.parametrize("kb_writes", [frozenset(), frozenset(sync.MERGED)])
+    def test_an_unreadable_cell_stays_unless_the_kb_writes_it(self, kb_writes: frozenset) -> None:
+        scfg = sync.SheetConfig(
+            title="T", gws=("g",), kb_writes=kb_writes, sheet_writes=frozenset()
+        )
+        ctx, tasks = kb("- [ ] XT-0001 · A | plazo: — | complejidad: low | owner: @ana", scfg=scfg)
+        warnings: list[str] = []
+        cells = ["A", "Huerto", "Tesoreria", "mañana", "Quizá", "", "", "XT-0001"]
+        sheet = sync.parse_row(2, cells, ctx, warnings)
+        assert sheet is not None and len(warnings) == 3
+        p = plan(ctx, tasks, [sheet], {"XT-0001": base("A", None, "Pendiente")})
+        written = sync.row_cells(p.rows[0], scfg)
+        if kb_writes:
+            assert written[2:5] == ["Ana", "", "Pendiente"]
+        else:
+            assert written[2:5] == ["Tesoreria", "mañana", "Quizá"]
+            assert p.state["XT-0001"] == base("A", None, "Pendiente")
+
+    def test_a_sheet_that_writes_nothing_takes_no_new_rows(self) -> None:
+        scfg = sync.SheetConfig(title="T", gws=("g",), sheet_writes=frozenset())
+        ctx, tasks = kb(scfg=scfg)
+        p = plan(ctx, tasks, [row("", "Nueva")], {})
+        assert not p.kb_new
+        assert [r.titulo for r in p.rows] == ["Nueva"]
+        assert p.warnings == ["new row «Nueva»: the sheet writes nothing; add it in the KB"]
+
     def test_rows_the_kb_does_not_know(self) -> None:
         ctx, tasks = kb("- [ ] XT-0002 · B | plazo: — | complejidad: low | owner: @ana")
         rows = [
@@ -398,7 +490,7 @@ class TestPlan:
     def test_without_an_espera_column_waiting_keeps_whom(self) -> None:
         scfg = sync.SheetConfig(title="T", gws=("g",), columns=("tarea", "plazo", "estado", "id"))
         line = "- [ ] XT-0001 · A | plazo: — | complejidad: low | espera: @bea"
-        state = {"XT-0001": base("A", None, "Esperando", espera="@bea", quien="")}
+        state = {"XT-0001": base("A", None, "Esperando", espera="Bea", quien="")}
         ctx, tasks = kb(line, scfg=scfg)
         assert not plan(ctx, tasks, [row("XT-0001", "A", None, "Esperando")], state).kb_lines
         ctx, tasks = kb(line, scfg=scfg)
@@ -410,6 +502,7 @@ class TestPlan:
             "- [/] XT-0001 · `Regar` [[riego|el huerto]] | plazo: — | complejidad: low"
             " | owner: @ana, @bea",
             "  - Contexto (2026-11-02): → en marcha. Primer paso (mail).",
+            "  - Contexto (2026-11-20): Llamada a la tienda (tel).",
             "  - Contexto (2026-11-20): Pedido el presupuesto (mail).",
             "  - Contexto: sin fecha",
         )
@@ -419,6 +512,43 @@ class TestPlan:
             "Ana, Beatriz",
             "20-11: Pedido el presupuesto (mail).",
         )
+
+
+class TestEspera:
+    CFG = sync.SheetConfig(title="T", gws=("g",), labels={"@proveedor": "Proveedores"})
+
+    def ctx(self) -> sync.Context:
+        waits = {"Ana": "@ana", "Proveedores": "@proveedor"}
+        return sync.Context(CFG, self.CFG, {}, HANDLES, waits=waits, today=TODAY)
+
+    def test_the_sheet_shows_labels_and_day_month(self) -> None:
+        assert sync.espera_cell("@proveedor", self.CFG) == "Proveedores"
+        assert sync.espera_cell("@ana, 2026-12-01", self.CFG) == "Ana, 1-12"
+        assert sync.espera_cell("Ayuntamiento", self.CFG) == "Ayuntamiento"
+        assert sync.espera_cell("2026-13-45", self.CFG) == "2026-13-45"
+
+    def test_the_kb_gets_handles_and_the_next_date(self) -> None:
+        assert sync.espera_from_cell("Proveedores", self.ctx()) == "@proveedor"
+        assert sync.espera_from_cell("Ana, 1-12", self.ctx()) == "@ana, 2026-12-01"
+        assert sync.espera_from_cell("3-1", self.ctx()) == "2027-01-03"
+        assert sync.espera_from_cell("31-2", self.ctx()) == "31-2"
+        assert sync.espera_from_cell("Ayuntamiento", self.ctx()) == "Ayuntamiento"
+
+    def test_waiting_from_the_sheet_is_written_in_kb_terms(self) -> None:
+        line = "- [ ] XT-0001 · A | plazo: — | complejidad: low | owner: @ana"
+        ctx, tasks = kb(line)
+        ctx.waits = {"Ana": "@ana"}
+        state = {"XT-0001": base("A", None, "Pendiente")}
+        p = plan(ctx, tasks, [row("XT-0001", "A", None, "Esperando", espera="Ana")], state)
+        assert p.kb_lines[(HUERTO, 3)] == f"{line} | espera: @ana"
+        assert p.kb_history[(HUERTO, 3)][1] == "Esperando a (2026-11-22, hoja): — → Ana"
+        assert (p.rows[0].espera, p.state["XT-0001"]["espera"]) == ("Ana", "Ana")
+
+    def test_a_new_waiting_row_arrives_in_kb_terms(self) -> None:
+        ctx, tasks = kb()
+        ctx.waits = {"Ana": "@ana"}
+        p = plan(ctx, tasks, [row("", "Nueva", None, "Esperando", espera="Ana, 1-12")], {})
+        assert p.kb_new[0].fields["espera"] == "@ana, 2026-12-01"
 
 
 class TestApplyToFile:
@@ -451,29 +581,80 @@ class TestApplyToFile:
             kt.ROOT / HUERTO, 0, " ", "XT-0009", "Pan", {"plazo": "—", "complejidad": "medium"}
         )
 
-    def test_new_tasks_go_after_the_last_open_task_of_the_section(self) -> None:
+    def test_history_of_a_task_without_sub_items_takes_the_note_indent(self) -> None:
+        lines = ["## Tasks", "- [ ] XT-0001 · A", "- [ ] XT-0002 · B", "\t- Contexto: b"]
+        p = sync.Plan(today="2026-11-22")
+        p.kb_history[("n.md", 2)] = ["Plazo (2026-11-22, hoja): — → 2026-11-30"]
+        assert sync.apply_to_file(lines, "n.md", p, "## Tasks")[2] == (
+            "\t- Plazo (2026-11-22, hoja): — → 2026-11-30"
+        )
+
+    def test_new_tasks_go_first_in_the_section_with_the_note_indent(self) -> None:
         lines = [
             "## Tasks",
             "",
+            "Lo de esta semana.",
             "- [x] Hecha",
+            "\t- Contexto: h",
             "- [/] B",
-            "  - Contexto: b",
-            "",
             "---",
-            "- [ ] Fuera",
         ]
         p = sync.Plan(today="2026-11-22")
         p.kb_new.append(self.new_task())
-        assert sync.apply_to_file(lines, HUERTO, p, "## Tasks")[3:8] == [
-            "- [/] B",
-            "  - Contexto: b",
-            "- [ ] XT-0009 · Pan | plazo: — | complejidad: medium",
-            "  - Creada en la hoja el 2026-11-22.",
+        assert sync.apply_to_file(lines, HUERTO, p, "## Tasks") == [
+            "## Tasks",
             "",
+            "Lo de esta semana.",
+            "- [ ] XT-0009 · Pan | plazo: — | complejidad: medium",
+            "\t- Creada en la hoja el 2026-11-22.",
+            "- [x] Hecha",
+            "\t- Contexto: h",
+            "- [/] B",
+            "---",
         ]
 
-    def test_new_task_in_a_section_without_open_tasks_goes_under_the_heading(self) -> None:
+    @pytest.mark.parametrize(
+        ("section", "at"),
+        [(["## TODOs", "", "## Log"], 1), (["## TODOs", "", "Nada aún.", "", "## Log"], 3)],
+    )
+    def test_new_task_in_a_section_without_tasks_goes_after_its_text(
+        self, section: list[str], at: int
+    ) -> None:
         p = sync.Plan(today="2026-11-22")
         p.kb_new.append(self.new_task())
-        out = sync.apply_to_file(["## TODOs", "", "## Log"], HUERTO, p, "## TODOs")
-        assert out[2].startswith("- [ ] XT-0009 · Pan") and out[-1] == "## Log"
+        out = sync.apply_to_file(section, HUERTO, p, "## TODOs")
+        assert out[at : at + 2] == [
+            "- [ ] XT-0009 · Pan | plazo: — | complejidad: medium",
+            "  - Creada en la hoja el 2026-11-22.",
+        ]
+        assert out[at + 2 :] == section[at:]
+
+
+class TestReadRows:
+    def read(self, monkeypatch: pytest.MonkeyPatch, *rows: list[str]) -> list[sync.Row]:
+        values = {"values": [[SCFG.header(c) for c in SCFG.columns], *rows]}
+        monkeypatch.setattr(sync, "gws", lambda *_args, **_kwargs: values)
+        return sync.read_rows("sheet-id", sync.Context(CFG, SCFG, {}, HANDLES))[0]
+
+    def test_rows_with_this_kb_ids_and_new_rows(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        rows = self.read(monkeypatch, ["A", "", "", "", "", "", "", "XT-0001"], ["B"])
+        assert [(r.tid, r.titulo) for r in rows] == [("XT-0001", "A"), ("", "B")]
+
+    def test_header_cells_right_of_the_columns_stop_the_sync(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        header = [SCFG.header(c) for c in SCFG.columns]
+        values = {"values": [[*header, "", "Notas"], ["A"]]}
+        monkeypatch.setattr(sync, "gws", lambda *_args, **_kwargs: values)
+        with pytest.raises(sync.SyncError, match="Notas"):
+            sync.read_rows("sheet-id", sync.Context(CFG, SCFG, {}, HANDLES))
+        values["values"][0] = [*header, "", ""]
+        assert len(sync.read_rows("sheet-id", sync.Context(CFG, SCFG, {}, HANDLES))[0]) == 1
+
+    def test_a_row_id_with_another_prefix_stops_the_sync(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with pytest.raises(sync.SyncError, match=r"1 row ID\(s\) are not XT-####: fila 3 «T-0001»"):
+            self.read(
+                monkeypatch, ["A", "", "", "", "", "", "", "XT-0001"], ["B", *[""] * 6, "T-0001"]
+            )
