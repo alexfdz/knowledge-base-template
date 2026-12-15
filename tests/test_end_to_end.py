@@ -69,7 +69,7 @@ STATE = {
 def kb(tmp_path: pathlib.Path) -> pathlib.Path:
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    for name in ("kb_tasks.py", "kb_sheet_sync.py", "kb_todos.py"):
+    for name in ("kb_tasks.py", "kb_sheet_sync.py", "kb_todos.py", "kb_check.py"):
         shutil.copy(SCRIPTS / name, scripts / name)
     (scripts / "kb_tasks.toml").write_text(CONFIG)
     (scripts / "fake_gws.py").write_text(FAKE_GWS)
@@ -95,6 +95,16 @@ def run(kb: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, *args], cwd=kb, capture_output=True, text=True, check=False
     )
+
+
+def test_checks_skip_a_note_deleted_but_not_staged(kb: pathlib.Path) -> None:
+    assert run(kb, "scripts/kb_tasks.py", "ids").returncode == 0
+    (kb / "projects" / "notas.md").write_text("# Notas\n")
+    subprocess.run(["git", "add", "-A"], cwd=kb, check=True)
+    (kb / "projects" / "notas.md").unlink()
+    for script in (["scripts/kb_check.py"], ["scripts/kb_tasks.py", "check"]):
+        done = run(kb, *script)
+        assert done.returncode == 0, done.stderr
 
 
 def test_a_sync_round_trip(kb: pathlib.Path) -> None:
