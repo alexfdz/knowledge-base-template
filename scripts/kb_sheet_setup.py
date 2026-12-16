@@ -20,6 +20,7 @@ import json
 import sys
 
 from kb_sheet_sync import (
+    DATE_FORMAT,
     ESTADOS,
     STATE_FILE,
     SheetConfig,
@@ -288,7 +289,7 @@ def tab_format(sheet: Sheet, sheet_id: int, owners: list[str]) -> list[dict]:
         ),
         fmt(
             grid(sheet_id, (1, ROWS), (plazo, plazo + 1)),
-            {"numberFormat": {"type": "DATE", "pattern": "ddd d-m-yy"}},
+            {"numberFormat": DATE_FORMAT},
             "numberFormat",
         ),
         fmt(

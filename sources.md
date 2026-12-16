@@ -91,8 +91,8 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
     `CHOOSECOLS` exist.
   - A formula's `""` is not an empty cell for `FILTER`: test with `Plazo<>""`, not `ISBLANK`.
   - Dates are serial numbers counted from 1899-12-30; the sync reads them with
-    `valueRenderOption=UNFORMATTED_VALUE`, and the Plazo column needs a date format on the whole
-    column, or new rows show the number.
+    `valueRenderOption=UNFORMATTED_VALUE`. A plazo shows as a date only in a cell with a date
+    format, so each sync gives the rows it writes the format of the Plazo cell in row 2.
   - `repeatCell` skips rows hidden by a filter: format with `updateCells`, or clear the filter
     first.
   - Row 1 must be the configured column headers, with nothing to their right; the sync stops if

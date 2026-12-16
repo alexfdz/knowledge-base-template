@@ -93,6 +93,7 @@ LABELS = {
 UNREADABLE = "\ufffd"
 MISSING = object()  # a field the last sync did not record
 SHEETS_EPOCH = dt.date(1899, 12, 30)
+DATE_FORMAT = {"type": "DATE", "pattern": "ddd d-m-yy"}  # plazo in a new sheet
 DEFAULT_INDENT = "  "
 WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
 SUBITEM_RE = re.compile(r"^(\s+)- ")
@@ -964,6 +965,39 @@ def write_rows(spreadsheet_id: str, rows: list[Row], old_count: int, scfg: Sheet
     params = {"spreadsheetId": spreadsheet_id, "range": f"{scfg.tab}!A2:{last}{len(values) + 1}"}
     params["valueInputOption"] = "RAW"
     gws(scfg, "sheets", "spreadsheets", "values", "update", params=params, body={"values": values})
+    if "plazo" in scfg.columns:
+        format_plazo_column(spreadsheet_id, scfg, len(values))
+
+
+def format_plazo_column(spreadsheet_id: str, scfg: SheetConfig, count: int) -> None:
+    """Give the plazo cell of the first `count` rows the date format of row 2 (or DATE_FORMAT).
+
+    The sync writes a plazo as a serial number, which reads as a date only in a cell with a date
+    format, and a sheet may have that format only on the rows it had when it was set up. It uses
+    updateCells, not repeatCell, which skips the rows a filter hides.
+    """
+    index = scfg.columns.index("plazo")
+    fields = "sheets(properties(sheetId),data(rowData(values(userEnteredFormat(numberFormat)))))"
+    params = {"spreadsheetId": spreadsheet_id, "fields": fields}
+    params["ranges"] = f"'{scfg.tab}'!{column_letter(index)}2"
+    sheet = gws(scfg, "sheets", "spreadsheets", "get", params=params)["sheets"][0]
+    row = (sheet.get("data") or [{}])[0].get("rowData") or [{}]
+    cell = (row[0].get("values") or [{}])[0]
+    number_format = cell.get("userEnteredFormat", {}).get("numberFormat", {})
+    if number_format.get("type") not in {"DATE", "DATE_TIME"}:
+        number_format = DATE_FORMAT
+    start = {"sheetId": sheet["properties"]["sheetId"], "rowIndex": 1, "columnIndex": index}
+    rows = [{"values": [{"userEnteredFormat": {"numberFormat": number_format}}]}] * count
+    request = {"start": start, "rows": rows, "fields": "userEnteredFormat.numberFormat"}
+    body = {"requests": [{"updateCells": request}]}
+    gws(
+        scfg,
+        "sheets",
+        "spreadsheets",
+        "batchUpdate",
+        params={"spreadsheetId": spreadsheet_id},
+        body=body,
+    )
 
 
 def take_lock() -> None:
