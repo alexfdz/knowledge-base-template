@@ -13,7 +13,11 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    Fill in [`context.md`](context.md) with the current state and the governance-authority
    ordering (`kb-framework.md` §8). Start [`sources.md`](sources.md) the first time you connect
    an external tool — record its auth and gotchas there; the secret goes in the gitignored
-   `sources.local.md` (copy [`templates/sources-local.md`](templates/sources-local.md)).
+   `sources.local.md` (copy [`templates/sources-local.md`](templates/sources-local.md)), and a
+   secret a script loads as an environment variable in the gitignored `.env` (copy
+   [`.env.example`](.env.example)). For a Google account, copy
+   [`scripts/gws_account.sh`](scripts/gws_account.sh) to `scripts/gws_<account>.sh` and set its
+   config folder: gws then never runs with another account.
 3. **Decide privacy.** If the KB will hold contact details or anything sensitive, keep the repo
    private and note it in `CLAUDE.md` (`kb-framework.md` §10, §13). Note there too whether it
    commits to `main` or works with a branch and a pull request per piece of work
@@ -39,7 +43,8 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    people registry, set `[roadmap] owner` to your `M-####` so `make roadmap` marks the actors you
    fill and shows "your turn". The roadmap page's UI text (`scripts/kb_roadmap.html`) is in
    Spanish; translate it if your content language differs. For a task sheet, fill the `[sheet]`
-   section and run `python3 scripts/kb_sheet_setup.py` once.
+   section, with the account's `gws_<account>.sh` as `gws`, and run
+   `python3 scripts/kb_sheet_setup.py` once.
 8. **Start capturing.** Every doc, deck, thread or meeting gets a row in the relevant registry
    (`registry/*.md`) with the next sequential ID (`R-####`, `D-####`, `F-####`, `Q-####`,
    `M-####`, `I-####`). Interpretation goes on the domain page, not the registry

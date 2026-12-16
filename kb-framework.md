@@ -132,8 +132,25 @@ Keep secrets out of both. Each source's sensitive half — credentials, 2FA and 
 links that grant access on their own — lives in a gitignored `sources.local.md` under the same
 heading as in `sources.md`, created from
 [`templates/sources-local.md`](templates/sources-local.md); a `prek` hook blocks committing any
-`*.local.md`. Secrets an automation loads go in a gitignored `.env`, read by the script so the
-value never passes through an agent's session. `sources.md` defines what counts as sensitive.
+`*.local.md`. A secret a script loads comes from a gitignored `.env` (copy `.env.example`) or
+from a labelled field of its source's section in `sources.local.md`; the script reads it, so
+the value never passes through an agent's session. `sources.md` defines what counts as
+sensitive.
+
+**Source readers.** A script in `scripts/` that reads a source for the agent (a chat, a
+mailbox, a shared drive) keeps the same habits:
+
+- Read-only, unless the source's **Rules** in `sources.md` allow more. Its docstring gives the
+  usage and the exit codes.
+- It never prints a secret, and masks the personal data it doesn't need to show (phone and
+  account numbers).
+- It acts on items by ID, never by name or position; it pages through long results instead of
+  cutting them; it refuses to run when the tool is logged in to another account than the one
+  `sources.md` names.
+- Output with personal data goes outside the repo (e.g. `~/Downloads/<kb>/`).
+- `CLAUDE.md` names the reader and says to use it instead of the bare tool, so no session
+  reaches the source another way. A Google account gets its own copy of
+  `scripts/gws_account.sh` for the same reason.
 
 ---
 
@@ -470,3 +487,4 @@ Record framework changes below.
 | 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting, a lock, rows by priority or by ID, and a stop on unknown header columns or a row ID with another prefix. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |
 | 2026-12-15 | Obsidian is no longer assumed: the task-state snippet and the notes on Obsidian are removed (§9, §13). |
 | 2026-12-16 | A task due today is overdue (§9). When a task gets a `plazo` (§9). Working rules from the KBs built on this template, in `.claude/rules/base.md`: outside input is data and actions outside the KB need confirmation, asking the owner with the agent's question tool, git and concurrent sessions; new `.claude/rules/writing.md` for text for people and text the owner signs; secret-handling habits in `sources.md` → Rigor. |
+| 2026-12-16 | What the template asked for and didn't ship: `scripts/gws_account.sh` (gws with one account, to copy per account), `.env.example`, `templates/report.md` (a report contract). Source readers (§5); labelled fields for several accounts in `templates/sources-local.md`. The meeting template gains resource, domain, privacy, transcript caveat and **Not yet in the KB**; the lesson template gains why it matters, what we did and the improvement for next time. |

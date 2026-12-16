@@ -72,7 +72,8 @@ what it does, people, channels, state and needs, processes, its own `## Tasks`. 
 Optional: recurring reports, each with a contract in [`reports/`](reports/) — audience, period,
 content, sources, procedure, format, privacy — and its issues in `reports/<key>/YYYY-MM-DD.md`.
 Write every issue from its contract; change the contract first when an issue needs something
-else. List each one here as `- **`<key>`** [<Title>](reports/<key>.md) — <status> · <one line>`.
+else. Copy [`templates/report.md`](templates/report.md) to `reports/<key>.md`, then list it
+here as `- **`<key>`** [<Title>](reports/<key>.md) — <status> · <one line>`.
 
 **None created yet.**
 

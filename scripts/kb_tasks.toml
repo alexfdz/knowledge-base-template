@@ -33,7 +33,8 @@ owner = ""
 # section out if the KB has none.
 # [sheet]
 # title = "Tareas · KB <name>"
-# gws = ["scripts/gws_<account>.sh"]   # wrapper that runs gws with the sheet owner's account
+# A copy of scripts/gws_account.sh that runs gws with the sheet owner's account.
+# gws = ["scripts/gws_<account>.sh"]
 # tab = "Tareas"
 # # Columns, in order: id or num (ID without prefix), tarea, donde, quien, plazo, estado,
 # # espera, depende, novedad (the last dated Contexto).
