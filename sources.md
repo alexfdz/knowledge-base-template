@@ -70,7 +70,10 @@ doesn't apply.
   - a tool with **no API** on your plan → record how state is checked by hand instead;
   - pagination or result defaults that **silently truncate** (and the flag to get everything);
   - per-command **time limits** that bite on bulk operations (batch, or run in the background);
-  - write paths that need a specific form (e.g. a request body passed by file, not argument).
+  - write paths that need a specific form (e.g. a request body passed by file, not argument);
+  - a setting that only changes together with another (e.g. to close a Google Form, the Forms
+    API needs `isPublished` and `isAcceptingResponses` in the same request, verified
+    2026-12-16).
 
 ## Sources
 

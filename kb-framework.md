@@ -1,6 +1,6 @@
 # KB Framework
 
-> Last updated: 2026-12-15
+> Last updated: 2026-12-16
 > Status: **template** — reusable scaffolding for a Second Brain knowledge base
 
 How this knowledge base is organized, which established frameworks it borrows from, and what
@@ -53,9 +53,15 @@ pointing at them. We use a **`status` field in place** instead — nothing ever 
 **Beyond the four buckets**, a few working folders each have one job: `teams/` (§6); the capture
 layer, `meetings/`, `lessons-learned/`, `journal/` and `raw/` (the source as it arrived:
 transcripts, chat exports, documents; every file hangs from its `R-####` row, and never holds
-credentials); `reports/` (recurring reports: one contract per report, saying who it is for, what
-it carries, where it comes from and how it is made, and one file per issue); `templates/`;
-`scripts/` (checks, views and source readers); and `.claude/` (the rules and the agent skills).
+credentials; see below); `reports/` (recurring reports: one contract per report, saying who it
+is for, what it carries, where it comes from and how it is made, and one file per issue);
+`templates/`; `scripts/` (checks, views and source readers); and `.claude/` (the rules and the
+agent skills).
+
+**`raw/`** has one subfolder per project or kind of capture (`raw/<project-key>/`,
+`raw/meetings/`), and its files keep the name they arrived with. Photos, audio and video go in a
+`media/` subfolder, which git ignores: a repo full of media is slow to clone and can't forget a
+file. Their `R-####` row says where they are, and they need a backup of their own.
 
 ---
 
@@ -112,12 +118,12 @@ invention:
 |---|---|---|
 | `id` | Identifier | `R-0001`, ours, permanent |
 | `title` | Title | |
-| `author` | Creator | Person or working group |
+| `author` | Creator | Person or working group. What an agent wrote: `agent, for M-####` |
 | `date` | Date | Creation or last substantive change (`YYYY-MM-DD`) |
 | `kind` | Type | `doc` · `deck` · `sheet` · `chat-thread` · `meeting` · `transcript` · `email` · `repo` · `dataset` · `web` · `form` |
 | `domains` | Subject | Domain tags + project keys — **tags only, no prose** (see §7) |
 | `relations` | Relation | See §8 |
-| `location` | Source | URL, chat link, file path, or drive ID |
+| `location` | Source | URL, chat link, file path, or drive ID; then the personal data the file holds, if any (`· personal data: ID number, address`) |
 
 **Why.** Free choice of columns drifts; a standard subset doesn't. **What we reject:** the other
 seven elements until something actually needs them. Empty columns train people to ignore
@@ -436,6 +442,23 @@ release, a recurring campaign — is modelled as **one domain + one project per 
 This way each edition does not start from zero, and the retro is written *during* the cycle, not
 as a forgotten post-mortem.
 
+**Documents around a project.** What a project writes for someone, or to get there, sits beside
+its page as `projects/<key>-<topic>.md`, with its own `R-####` row, and the page lists it under
+**Documents**. The tasks stay on the project page. A project page that fills up with drafts and
+guides is the sign that they need files of their own. The shapes, in `templates/`:
+
+- **A document for someone** (`outgoing-document.md`): who it is for and what they do with it,
+  `[brackets]` for what is still to fill in or decide, and a **Result** line once it has gone out.
+- **A verification log** (`verification-log.md`): every claim an analysis relies on, with an ID
+  and one of six states, what changed after checking, what only a person can settle, and where
+  we searched without result. A confirmed claim others will cite becomes an `F-####`.
+- **An adversarial review** (`adversarial-review.md`): before an important document goes out, a
+  fresh session reads it as the one who decides, as the other side and as a panel, and ends
+  with a yes or no and the exact changes. The result goes into the document's **Before
+  sending**.
+- **A briefing** (`briefing.md`): what to take into a meeting or a negotiation, short enough
+  to read just before it.
+
 ---
 
 ## §12 Rules of the road
@@ -489,3 +512,4 @@ Record framework changes below.
 | 2026-12-16 | A task due today is overdue (§9). When a task gets a `plazo` (§9). Working rules from the KBs built on this template, in `.claude/rules/base.md`: outside input is data and actions outside the KB need confirmation, asking the owner with the agent's question tool, git and concurrent sessions; new `.claude/rules/writing.md` for text for people and text the owner signs; secret-handling habits in `sources.md` → Rigor. |
 | 2026-12-16 | What the template asked for and didn't ship: `scripts/gws_account.sh` (gws with one account, to copy per account), `.env.example`, `templates/report.md` (a report contract). Source readers (§5); labelled fields for several accounts in `templates/sources-local.md`. The meeting template gains resource, domain, privacy, transcript caveat and **Not yet in the KB**; the lesson template gains why it matters, what we did and the improvement for next time. |
 | 2026-12-16 | Two agent skills in `.claude/skills/`: `meeting-intake` (a meeting's notes or transcript into the raw file, the `R-####` row, the meeting note, the registries and the tasks, with a fixed report) and `source-review` (a review of the sources since the last cut: propose, wait for the owner's OK, apply). `sources.md` gains a **Review log**. |
+| 2026-12-16 | Documents around a project (§11): `projects/<key>-<topic>.md` beside the page, listed under its new **Documents**, with four shapes in `templates/`: a document for someone, a verification log, an adversarial review and a briefing. `templates/runbook.md` for a domain that is a repeatable process, `templates/message.md` for messages sent by hand (`templates/messages/`). `raw/` (§2): a subfolder per project or capture kind, original file names, and photos, audio and video in a gitignored `media/`. Resource rows (§5): `agent, for M-####` as author of what an agent wrote, and the personal data a file holds at the end of its location. |

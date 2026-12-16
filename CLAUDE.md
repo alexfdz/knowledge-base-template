@@ -118,7 +118,8 @@ Every capture file gets an `R-####` row — a file without a registry row is inv
 - **Journal**: [`journal/`](journal/) — running personal log (and quick untriaged notes), `YYYY-MM-DD.md`.
 - **Raw**: [`raw/`](raw/) — source material as it arrived (transcripts, chat exports,
   documents). Never credentials. Every file hangs from an `R-####` row. It is the original source,
-  not the reading layer: read it only when the page or the note is not enough.
+  not the reading layer: read it only when the page or the note is not enough. Photos, audio
+  and video go in a `media/` subfolder, outside git (`kb-framework.md` §2).
 - **Templates**: [`templates/`](templates/) — skeletons for every file type.
 
 ## Tasks

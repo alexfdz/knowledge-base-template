@@ -24,6 +24,12 @@ on.>
 
 <Relevant R-####.>
 
+## Documents
+
+<Notes written for this project, each beside this page as `<key>-<topic>.md`: documents for
+someone, verification logs, briefings, reviews. One line each, with its R-#### and, once it went
+out, its result.>
+
 ## Allocation
 
 | Person | % | Period |

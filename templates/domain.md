@@ -11,7 +11,8 @@ small on purpose.>
 ## How it works
 
 <Optional: the standing rules, processes and numbers of this area that every reader needs
-(who does what, deadlines, prices). Each fact cites its F-, D- or R-####.>
+(who does what, deadlines, prices). Each fact cites its F-, D- or R-####. For an area that is a
+repeatable process, use the shape in `templates/runbook.md`.>
 
 ## What is decided here
 
