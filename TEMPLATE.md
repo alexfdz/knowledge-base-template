@@ -48,7 +48,8 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
 8. **Start capturing.** Every doc, deck, thread or meeting gets a row in the relevant registry
    (`registry/*.md`) with the next sequential ID (`R-####`, `D-####`, `F-####`, `Q-####`,
    `M-####`, `I-####`). Interpretation goes on the domain page, not the registry
-   (`kb-framework.md` §7).
+   (`kb-framework.md` §7). A meeting goes in through the `meeting-intake` skill. Once
+   `sources.md` lists sources under **Review log**, the `source-review` skill goes over them.
 9. **Stage, install the hook, check integrity.**
 
    ```sh
