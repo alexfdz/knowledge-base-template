@@ -35,6 +35,9 @@ answers "everything in that domain".
 - Project conventions: [`.claude/rules/base.md`](.claude/rules/base.md)
 - Writing for people and texts the owner signs: [`.claude/rules/writing.md`](.claude/rules/writing.md)
 - Rule-change process: [`.claude/rules/ai-feedback-learning-loop.md`](.claude/rules/ai-feedback-learning-loop.md)
+- Agent skills: [`meeting-intake`](.claude/skills/meeting-intake/SKILL.md) (a meeting's notes or
+  transcript into the KB) and [`source-review`](.claude/skills/source-review/SKILL.md) (a review
+  of the sources since the last one, applied after the owner's OK).
 - Integrity: `make check` (runs `scripts/kb_check.py` and `scripts/kb_tasks.py check` as
   `prek` hooks) — duplicate IDs, dangling references and malformed tasks fail the commit.
 

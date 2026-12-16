@@ -1,6 +1,6 @@
 # Sources & access
 
-> Last updated: 2026-12-15
+> Last updated: 2026-12-16
 > How to reach every source this KB draws on: what it is, who controls it, the tool and account
 > used to get in, a minimal usage example, and the hard-won gotchas. The resource registry
 > ([`registry/resources.md`](registry/resources.md), `R-####`) is the catalog of *what exists*;
@@ -106,3 +106,13 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
   - Every ID in the sheet must carry the KB's prefix; the sync stops on one that does not. After
     a prefix change, rename the sheet's ID column together with the KB and
     `kb_sheet_state.json`.
+
+## Review log
+
+The `source-review` skill (`.claude/skills/source-review/`) reads the sources listed here, and
+adds a row after each review. The next review starts at the last **Cut**.
+
+**Reviewed:** <the `### …` names of the sources each review reads>
+
+| Cut | From | Seen |
+|---|---|---|
