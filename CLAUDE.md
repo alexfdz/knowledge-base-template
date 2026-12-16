@@ -33,6 +33,7 @@ answers "everything in that domain".
 - **KB framework**: [`kb-framework.md`](kb-framework.md) — structure, borrowed standards,
   entity/ID model, task and people models. **Read before adding structure.**
 - Project conventions: [`.claude/rules/base.md`](.claude/rules/base.md)
+- Writing for people and texts the owner signs: [`.claude/rules/writing.md`](.claude/rules/writing.md)
 - Rule-change process: [`.claude/rules/ai-feedback-learning-loop.md`](.claude/rules/ai-feedback-learning-loop.md)
 - Integrity: `make check` (runs `scripts/kb_check.py` and `scripts/kb_tasks.py check` as
   `prek` hooks) — duplicate IDs, dangling references and malformed tasks fail the commit.

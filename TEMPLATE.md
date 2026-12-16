@@ -15,11 +15,14 @@ in. Read [`kb-framework.md`](kb-framework.md) for the model behind the structure
    an external tool — record its auth and gotchas there; the secret goes in the gitignored
    `sources.local.md` (copy [`templates/sources-local.md`](templates/sources-local.md)).
 3. **Decide privacy.** If the KB will hold contact details or anything sensitive, keep the repo
-   private and note it in `CLAUDE.md` (`kb-framework.md` §10, §13).
+   private and note it in `CLAUDE.md` (`kb-framework.md` §10, §13). Note there too whether it
+   commits to `main` or works with a branch and a pull request per piece of work
+   (`.claude/rules/base.md` → Git and concurrent sessions).
 4. **Pick the content language.** Structure stays English; choose one language for the subject
    content and record it in `CLAUDE.md` → Language. (The task tokens — `plazo`, `complejidad`,
    `espera`, `fuente`, the box states, the `fuente` vocabulary and the actor kind `fuera` — are
-   kept verbatim: the tooling parses them.)
+   kept verbatim: the tooling parses them.) Fill in the owner's style in
+   [`.claude/rules/writing.md`](.claude/rules/writing.md) → The owner's style.
 5. **Define your domains** (ongoing areas, **cap 10** — `kb-framework.md` §3). For each, copy
    [`templates/domain.md`](templates/domain.md) to `domains/<CODE>.md` and list it under
    *Knowledge domains* in `CLAUDE.md`.
