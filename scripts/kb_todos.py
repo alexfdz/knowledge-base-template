@@ -2,7 +2,8 @@
 """Aggregate open tasks across the KB and rank them by the priority matrix (kb-framework.md §9).
 
 Open means `[ ]` (pendiente) or `[/]` (en marcha). Ranking: earliest `plazo` first (no date
-last), then lowest `complejidad` first. A line marks today, so what is overdue sits above it.
+last), then lowest `complejidad` first. A line marks today, so what is overdue sits above it: a
+task due today is already overdue.
 The list is regenerated on demand; it is never stored. Tasks with format errors are listed too,
 with the errors as warnings at the end (`make check` is what refuses them).
 
@@ -54,7 +55,7 @@ def task_line(task: Task) -> str:
 
 def print_list(tasks: list[Task], today: dt.date) -> int:
     """Print the ranked tasks with the line of today; return how many are overdue."""
-    overdue = sum(1 for t in tasks if t.due and t.due < today.isoformat())
+    overdue = sum(1 for t in tasks if t.due and t.due <= today.isoformat())
     for i, task in enumerate(tasks):
         if i == overdue:
             print(f"──────────── today {today.isoformat()} ────────────")

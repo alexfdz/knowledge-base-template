@@ -213,7 +213,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 DATA.tasks.forEach((t, i) => {
   t.id = "t" + i;
   t.days = t.plazo ? Math.round((new Date(t.plazo + "T00:00:00") - today) / 86400000) : null;
-  t.urg = t.days === null ? "none" : t.days < 0 ? "overdue" : t.days <= 7 ? "week" : t.days <= 30 ? "month" : "later";
+  t.urg = t.days === null ? "none" : t.days <= 0 ? "overdue" : t.days <= 7 ? "week" : t.days <= 30 ? "month" : "later";
   t.srcTypes = [...new Set(t.fuente.map((f) => f.split(" ")[0]))];
   t.waits = t.espera && !/^\d{4}-/.test(t.espera) ? t.espera : "";
   t.mine = (t.owners.some((o) => MINE.has(o)) && (!t.waits || MINE.has(t.waits))) || MINE.has(t.waits);
