@@ -21,6 +21,10 @@ One `### <Source name>` per source under `## Sources`, with the **same heading**
 - **Updated:** `YYYY-MM-DD` — last time the credential was verified or changed (rotate it at
   every handover).
 
+A source with several accounts or secrets labels each one: `**Account (<label>):**`,
+`**Secret (<label>):**`. A script that reads a secret from here names its source and label,
+and reads only that field.
+
 ## Sources
 
 *None yet.*

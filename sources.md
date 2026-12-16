@@ -25,7 +25,7 @@ sensitive.**
 | Usage example, rules, gotchas | Security questions, private admin URLs |
 
 If a tool needs a secret as an environment variable, it goes in a gitignored **`.env`** at the
-root and is loaded without printing it: `set -a; source .env; set +a`.
+root (copy `.env.example`) and is loaded without printing it: `set -a; source .env; set +a`.
 
 ## Rigor
 
@@ -41,11 +41,11 @@ root and is loaded without printing it: `set -a; source .env; set +a`.
   §10 / §13. Pull aggregates and structure, not personal-data rows.
 - **Secrets:** read `sources.local.md` only when the task needs a credential, and only that
   source's section. Never copy a secret value into a tracked file, a commit, a message or a
-  session's output. In an automation, the secret goes in `.env` and the script loads it, so the
-  value never passes through the agent's session. Hand a key file to an agent as a path in plain
-  text, never as an attachment or an @-mention (that loads it whole into the conversation). Check
-  a secret only by its shape (length, row count), never by printing it, and mask it when it has
-  to be shown.
+  session's output. In an automation, the secret goes in `.env` (or a labelled field of
+  `sources.local.md`) and the script loads it, so the value never passes through the agent's
+  session. Hand a key file to an agent as a path in plain text, never as an attachment or an
+  @-mention (that loads it whole into the conversation). Check a secret only by its shape
+  (length, row count), never by printing it, and mask it when it has to be shown.
 - Date the gotchas: `(verified YYYY-MM-DD)`. An undated gotcha can't be trusted to still hold.
 
 ## Format of each source
@@ -82,8 +82,9 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
   phone. `make sync` (`scripts/kb_sheet_sync.py`) keeps it in step; the KB keeps each task's
   detail and history.
 - **Owner:** <role or `M-####`> — the account that owns the sheet.
-- **Access:** gws, through the wrapper named in `[sheet] gws` of `scripts/kb_tasks.toml`, which
-  points gws at that account's config folder. The sheet ID is in `scripts/kb_sheet_state.json`.
+- **Access:** gws, through the wrapper named in `[sheet] gws` of `scripts/kb_tasks.toml` (a
+  copy of `scripts/gws_account.sh`), which points gws at that account's config folder. The
+  sheet ID is in `scripts/kb_sheet_state.json`.
 - **Use:** `DRY=1 make sync` shows what would change without writing; `make sync` writes both
   sides. `python3 scripts/kb_sheet_setup.py` creates a new sheet once, and refuses if
   `kb_sheet_state.json` exists.
