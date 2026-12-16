@@ -26,10 +26,15 @@ and reference material.
 - Lessons / retros: `lessons-learned/YYYY-MM-DD-topic.md` (living retros may drop the date)
 - Journal: `journal/YYYY-MM-DD.md`
 - Domain pages: `domains/<CODE>.md` (uppercase mnemonic)
-- Project pages: `projects/<key>.md` (kebab slug, e.g. `event-2026`)
+- Project pages: `projects/<key>.md` (kebab slug, e.g. `event-2026`); the notes written for a
+  project (a document for someone, a verification log, a briefing) beside it as
+  `projects/<key>-<topic>.md`, listed under its **Documents**
+- Messages sent by hand: `templates/messages/<slug>.md`, listed in that folder's `README.md`. A
+  message a tool sends keeps its template in that tool, and the KB links to it
 - Person notes: `people/<slug>.md` · trackers: `people/trackers/<campaign>.md`
-- Filenames are kebab-case, lowercase, ASCII (no accents), except uppercase domain codes and
-  the convention files (`README.md`, `CLAUDE.md`, …).
+- Filenames are kebab-case, lowercase, ASCII (no accents), except uppercase domain codes, the
+  convention files (`README.md`, `CLAUDE.md`, …) and the files in `raw/`, which keep the name
+  they arrived with.
 - Empty directories keep a `.gitkeep`.
 
 ## IDs and links
@@ -47,6 +52,8 @@ and reference material.
   `kb-framework.md` §6.
 - New term or acronym → add it to `glossary.md`.
 - Record decisions that were **rejected** too (`wont-do`), not only the ones taken.
+- An analysis others will rely on keeps its claims in a verification log, and an important
+  document gets an adversarial review before it goes out (`kb-framework.md` §11).
 
 ## Tasks
 
