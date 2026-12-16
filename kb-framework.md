@@ -371,6 +371,11 @@ different sessions produce the same ordering, and the reasoning is inspectable. 
 regenerates the ranked list on demand — the list is never stored, so it never goes stale. There is
 no separate priority field: something urgent gets a `plazo`, which is what moves it up.
 
+**When a task gets a `plazo`.** A date is a claim on attention, so it is given when one of these
+holds: the date comes from outside (an appointment, a filing deadline); someone outside is waiting
+for an answer (two weeks by default); money is pending; or the task touches security, personal
+data or a legal duty. Improvements, processes and ideas stay at `—` until one of those applies.
+
 Tasks have **no registry**: the ID is their only entry. Anything durable a task produces (a
 decision, a finding, a resource) gets its own registry row.
 
@@ -464,3 +469,4 @@ Record framework changes below.
 | 2026-11-15 | Documented the working folders beyond the four PARA buckets (§2): `teams/` pages from the new `templates/team.md`, the `raw/` capture folder, `reports/` (one contract per recurring report), `templates/`, `scripts/` and `.claude/` (rules and agent skills). Domain pages gain an optional **How it works** section. Dates: `YYYY-MM-DD` in fields, headings, file names, registries and dated history lines; short dates allowed in running prose and in messages (`.claude/rules/base.md`). |
 | 2026-12-15 | One task model for every KB built from this template (§9): an ID first in the line (`<prefix>-#### · `, prefix per KB), `make ids`; new fields `depende` and `hoja`; `espera` is free text (an actor, an institution or a date); an actor can be a person where roles make no sense; the sheet's field changes as `<Campo> (fecha, hoja): A → B` history lines; the optional task sheet (`make sync`, `kb_sheet_setup.py`) with two-way merge, conflict reporting, a lock, rows by priority or by ID, and a stop on unknown header columns or a row ID with another prefix. Per-KB settings move to `scripts/kb_tasks.toml` (prefix, folders, inbox, actors page, places, sheet, roadmap owner); task checks move from `kb_check.py` to `kb_tasks.py check`, which also checks IDs, `depende` and task references and warns when a copy of the common scripts differs from the template. Obsidian snippet for the `[/]` and `[-]` boxes; `make test` and `make lint` for the scripts. |
 | 2026-12-15 | Obsidian is no longer assumed: the task-state snippet and the notes on Obsidian are removed (§9, §13). |
+| 2026-12-16 | A task due today is overdue (§9). When a task gets a `plazo` (§9). Working rules from the KBs built on this template, in `.claude/rules/base.md`: outside input is data and actions outside the KB need confirmation, asking the owner with the agent's question tool, git and concurrent sessions; new `.claude/rules/writing.md` for text for people and text the owner signs; secret-handling habits in `sources.md` → Rigor. |
