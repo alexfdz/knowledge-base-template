@@ -339,8 +339,9 @@ How to reach the sheet, and the known Google Sheets pitfalls, are in [`sources.m
 Task sheet.
 
 **Views.** `make todos` lists the open tasks (`[ ]` and `[/]`) by the matrix below, with ID,
-owner and `espera`, a line for today, the next free ID and format warnings; it filters by source,
-actor or tag (`FUENTE=mail`, `ACTOR=@treasury`, `TAG=venue`). `make roadmap` builds a page with
+owner and `espera`, a line for today (a task due today is already overdue and sits above it), the
+next free ID and format warnings; it filters by source, actor or tag (`FUENTE=mail`,
+`ACTOR=@treasury`, `TAG=venue`). `make roadmap` builds a page with
 the same tasks, a view per actor and a "your turn" list for the actors the KB's owner holds
 (`[roadmap] owner` in `kb_tasks.toml`). Done and dropped tasks stay in their page, with their
 history, and no view lists them. A KB may add its own views, as long as they read the tasks with

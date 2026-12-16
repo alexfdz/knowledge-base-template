@@ -54,13 +54,14 @@ class TestTodos:
     def test_today_line_separates_the_overdue(self, capsys: pytest.CaptureFixture[str]) -> None:
         tasks = [
             task("- [ ] XT-0001 · Vencida | plazo: 2026-11-01 | complejidad: low"),
+            task("- [ ] XT-0004 · Hoy | plazo: 2026-11-22 | complejidad: low"),
             task("- [ ] XT-0002 · Futura | plazo: 2026-12-01 | complejidad: low"),
             task("- [ ] XT-0003 · Sin fecha | plazo: — | complejidad: low"),
         ]
-        assert todos.print_list(tasks, dt.date(2026, 11, 22)) == 1
+        assert todos.print_list(tasks, dt.date(2026, 11, 22)) == 2
         lines = capsys.readouterr().out.splitlines()
-        assert "Vencida" in lines[0] and "today 2026-11-22" in lines[1] and "Futura" in lines[2]
-        assert lines[3].startswith("—")
+        assert "Vencida" in lines[0] and "Hoy" in lines[1] and "today 2026-11-22" in lines[2]
+        assert "Futura" in lines[3] and lines[4].startswith("—")
 
     def test_priority_order(self) -> None:
         tasks = [

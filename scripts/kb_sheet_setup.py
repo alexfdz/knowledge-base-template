@@ -45,7 +45,10 @@ HEADER_GREY = (0.93, 0.93, 0.93)
 NOTE_GREY = (0.35, 0.35, 0.35)
 DONE_GREY = (0.55, 0.55, 0.55)
 WIDTHS = {"tarea": 360, "novedad": 260, "espera": 140, "depende": 120, "estado": 110}
-NOTE = "Se actualiza solo desde la pestaña «{tab}». Rojo: plazo pasado · ámbar: vence en 7 días."
+NOTE = (
+    "Se actualiza solo desde la pestaña «{tab}». Rojo: vence hoy o ya ha vencido · ámbar: en los "
+    "7 días siguientes."
+)
 HOWTO_TAB = "Cómo se usa"
 
 
@@ -99,11 +102,11 @@ class Sheet:
                 "note": "Lo abierto, por plazo. ⬜ pendiente · 🔵 en marcha · ⏳ esperando.",
                 "card": self.card(icon=True),
                 "lanes": [
-                    ("VENCIDAS", RED, [*self.open, f'{plazo}<>""', f"{plazo}<TODAY()"]),
+                    ("VENCIDAS", RED, [*self.open, f'{plazo}<>""', f"{plazo}<=TODAY()"]),
                     (
                         "PRÓXIMOS 7 DÍAS",
                         AMBER,
-                        [*self.open, f'{plazo}<>""', f"{plazo}>=TODAY()", f"{plazo}<=TODAY()+7"],
+                        [*self.open, f'{plazo}<>""', f"{plazo}>TODAY()", f"{plazo}<=TODAY()+7"],
                     ),
                     ("MÁS ADELANTE", GREY, [*self.open, f'{plazo}<>""', f"{plazo}>TODAY()+7"]),
                     ("SIN FECHA", GREY, [*self.open, f'{plazo}=""']),
@@ -221,7 +224,7 @@ def card_colors(sheet_id: int, lane: int, label: str) -> list[dict]:
         rules = [(f"=LEN({card}3)>0", CARD_GREEN)]
     else:
         rules = [
-            (f'=AND(${date}3<>""; ${date}3<TODAY())', RED),
+            (f'=AND(${date}3<>""; ${date}3<=TODAY())', RED),
             (f'=AND(${date}3<>""; ${date}3<=TODAY()+7)', AMBER),
             (f"=LEN({card}3)>0", CARD_GREY),
         ]
@@ -315,8 +318,8 @@ def tab_rules(sheet: Sheet, sheet_id: int) -> list[dict]:
     ncols, idx = len(sheet.scfg.columns), sheet.index
     e, p = column_letter(idx["estado"]), column_letter(idx["plazo"])
     done = f'OR(${e}2="Hecha"; ${e}2="Descartada")'
-    late = f'AND(${p}2<>""; ${p}2<TODAY(); NOT({done}))'
-    soon = f'AND(${p}2<>""; ${p}2>=TODAY(); ${p}2<=TODAY()+7; NOT({done}))'
+    late = f'AND(${p}2<>""; ${p}2<=TODAY(); NOT({done}))'
+    soon = f'AND(${p}2<>""; ${p}2>TODAY(); ${p}2<=TODAY()+7; NOT({done}))'
     strike = {"textFormat": {"foregroundColor": rgb(DONE_GREY), "strikethrough": True}}
     plazo = grid(sheet_id, (1, ROWS), (idx["plazo"], idx["plazo"] + 1))
     estado = grid(sheet_id, (1, ROWS), (idx["estado"], idx["estado"] + 1))
@@ -409,7 +412,8 @@ def howto(scfg: SheetConfig, boards: list[str], inbox: bool) -> list[str]:
         "El detalle y la historia de cada tarea están en el KB. La sincronización "
         "(make sync) lleva tus cambios al KB y pone el ID.",
         "Para ver solo lo tuyo: Datos → Vistas de filtro (en el móvil, el icono del embudo).",
-        "Rojo: plazo pasado. Ámbar: vence en los próximos 7 días.",
+        "Rojo: vence hoy o ya ha vencido; lo que vence hoy está en Vencidas. Ámbar: vence en los "
+        "7 días siguientes.",
     ]
     return [HOWTO_TAB, *(f"{n}. {step}" for n, step in enumerate(steps, 1))]
 
