@@ -16,7 +16,16 @@ args = sys.argv[1:]
 body = json.loads(args[args.index("--json") + 1]) if "--json" in args else None
 data = json.loads(store.read_text())
 print("Using keyring backend: file")
-if "get" in args:
+if "batchUpdate" in args:
+    data.setdefault("requests", []).extend(body["requests"])
+    store.write_text(json.dumps(data, ensure_ascii=False))
+    print(json.dumps({"replies": [{}]}))
+elif "get" in args and "values" not in args:
+    number_format = data.get("plazo_format")
+    cell = {"userEnteredFormat": {"numberFormat": number_format}} if number_format else {}
+    sheet = {"properties": {"sheetId": 7}, "data": [{"rowData": [{"values": [cell]}]}]}
+    print(json.dumps({"sheets": [sheet]}))
+elif "get" in args:
     print(json.dumps({"values": data["values"]}))
 elif "update" in args:
     rows = [r for r in body["values"] if any(c != "" for c in r)]
@@ -132,6 +141,10 @@ def test_a_sync_round_trip(kb: pathlib.Path) -> None:
     sheet = json.loads((kb / "scripts" / "fake_sheet.json").read_text())["values"]
     assert [r[7] for r in sheet[1:]] == ["XT-0002", "XT-0003", "XT-0001"]
     assert sheet[3][4:6] == ["Hecha", ""]
+    [request] = json.loads((kb / "scripts" / "fake_sheet.json").read_text())["requests"]
+    assert request["updateCells"]["start"] == {"sheetId": 7, "rowIndex": 1, "columnIndex": 3}
+    assert len(request["updateCells"]["rows"]) == len(sheet) - 1
+    assert plazo_pattern(request) == "ddd d-m-yy"
     assert not (kb / "scripts" / ".kb_sheet_sync.lock").exists()
 
     again = run(kb, "scripts/kb_sheet_sync.py")
@@ -143,6 +156,26 @@ def test_a_sync_round_trip(kb: pathlib.Path) -> None:
     check = run(kb, "scripts/kb_tasks.py", "check")
     assert check.returncode == 0, check.stdout
     assert "kb-tasks: OK (3 tasks)" in check.stdout
+
+
+def plazo_pattern(request: dict) -> str:
+    cells = [
+        row["values"][0]["userEnteredFormat"]["numberFormat"]
+        for row in request["updateCells"]["rows"]
+    ]
+    assert all(c == cells[0] for c in cells)
+    return cells[0]["pattern"]
+
+
+def test_a_sync_keeps_the_date_format_the_plazo_column_has(kb: pathlib.Path) -> None:
+    store = kb / "scripts" / "fake_sheet.json"
+    data = json.loads(store.read_text())
+    data["plazo_format"] = {"type": "DATE", "pattern": "dd/mm/yyyy"}
+    store.write_text(json.dumps(data))
+    done = run(kb, "scripts/kb_sheet_sync.py")
+    assert done.returncode == 0, done.stderr
+    [request] = json.loads(store.read_text())["requests"]
+    assert plazo_pattern(request) == "dd/mm/yyyy"
 
 
 def test_a_held_lock_stops_the_sync(kb: pathlib.Path) -> None:
