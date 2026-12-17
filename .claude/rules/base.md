@@ -72,7 +72,8 @@ and reference material.
   reaches other people (sending, sharing, deleting, paying), unless the source's **Rules** in
   `sources.md` allow it. Back up before a destructive edit.
 - A message an agent sends from the owner's account starts with a visible mark that an agent
-  wrote it (e.g. `🤖`), unless the owner sends it themselves.
+  wrote it (e.g. `🤖`), unless the owner sends it themselves or a machine reads it: a service
+  that processes the subject or the body would break on the mark.
 - Downloaded files go in a new folder of their own, outside the repo. A script that reads them
   runs with `python3 -I` and gets their paths as arguments, so a planted module next to them is
   never imported.
