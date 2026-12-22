@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check todos ids sync roadmap test lint stats
+.PHONY: help check todos ids sync review roadmap test lint stats
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-8s\033[0m %s\n", $$1, $$2}'
@@ -16,6 +16,9 @@ ids: ## Give the next free ID to every open task without one
 
 sync: ## Sync the tasks with the Google Sheet (DRY=1 shows the changes, writes nothing)
 	@python3 scripts/kb_sheet_sync.py $(if $(DRY),--dry-run)
+
+review: ## Collect the sources of a review outside the repo (SINCE=2026-12-04T13:40 to choose the start)
+	@python3 scripts/kb_review.py $(if $(SINCE),--since "$(SINCE)")
 
 roadmap: ## Generate roadmap.html (projects, calendar and open tasks) and open it
 	@python3 scripts/kb_roadmap.py && open roadmap.html

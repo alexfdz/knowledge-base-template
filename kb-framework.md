@@ -158,6 +158,14 @@ mailbox, a shared drive) keeps the same habits:
   reaches the source another way. A Google account gets its own copy of
   `scripts/gws_account.sh` for the same reason.
 
+**Source review.** Every KB reviews its sources the same way: the `source-review` skill and its
+collector `scripts/kb_review.py` (`make review`) are copied unchanged from the template, and know
+no source. What a KB follows is its own: the **Source map** in `sources.md` says which sources a
+review covers and how (`collector`, `by hand`, `owner`), each source's **Review** and **Rules**
+fields say how deep it is read and how it is answered, and `scripts/kb_review.toml` holds the
+command that collects each `collector` source. What a review teaches goes back into those
+fields; a change to the procedure goes through the learning loop and into the template.
+
 ---
 
 ## §6 Entity model
@@ -266,7 +274,8 @@ Tasks live **in the page they belong to** (a project page, a domain page, a team
 A task is a **top-level** checkbox; an indented checkbox is a sub-item, not a task. The same
 format, parser and checks serve every KB built from this template: what differs between KBs (the
 ID prefix, the folders, the actors page, the sheet) lives in **`scripts/kb_tasks.toml`**, and the
-task scripts are copied unchanged from the template (`make check` warns when a copy differs).
+task scripts are copied unchanged from the template (`make check` warns when a copy differs, and
+does the same for the `source-review` skill and `scripts/kb_review.py`, §5).
 
 **The ID comes first**, as `<prefix>-#### · `: it is seen and cited without reading the line. The
 prefix is one to three capital letters set in `kb_tasks.toml`, different in each KB, so an ID
@@ -513,3 +522,4 @@ Record framework changes below.
 | 2026-12-16 | What the template asked for and didn't ship: `scripts/gws_account.sh` (gws with one account, to copy per account), `.env.example`, `templates/report.md` (a report contract). Source readers (§5); labelled fields for several accounts in `templates/sources-local.md`. The meeting template gains resource, domain, privacy, transcript caveat and **Not yet in the KB**; the lesson template gains why it matters, what we did and the improvement for next time. |
 | 2026-12-16 | Two agent skills in `.claude/skills/`: `meeting-intake` (a meeting's notes or transcript into the raw file, the `R-####` row, the meeting note, the registries and the tasks, with a fixed report) and `source-review` (a review of the sources since the last cut: propose, wait for the owner's OK, apply). `sources.md` gains a **Review log**. |
 | 2026-12-16 | Documents around a project (§11): `projects/<key>-<topic>.md` beside the page, listed under its new **Documents**, with four shapes in `templates/`: a document for someone, a verification log, an adversarial review and a briefing. `templates/runbook.md` for a domain that is a repeatable process, `templates/message.md` for messages sent by hand (`templates/messages/`). `raw/` (§2): a subfolder per project or capture kind, original file names, and photos, audio and video in a gitignored `media/`. Resource rows (§5): `agent, for M-####` as author of what an agent wrote, and the personal data a file holds at the end of its location. |
+| 2026-12-22 | One source review for every KB (§5): the `source-review` skill takes what a KB built on this template learned in its own review (collect every source in one go, read media and voice notes, how deep each source is read, replies as each source's rules say, carry pending items over, learn from each review) and knows no source. New common collector `scripts/kb_review.py` (`make review`), set per KB in `scripts/kb_review.toml`: sources in parallel or in a lane, one waiting for another, one retry, voice-note transcripts and image conversion, and an `index.md`. `sources.md` gains a **Source map** with a **Review** column, a **Review** field per source and a **Review** section that holds the **Review log**. `make check` also compares the skill and the collector with the template. |

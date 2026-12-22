@@ -1,6 +1,6 @@
 # Sources & access
 
-> Last updated: 2026-12-16
+> Last updated: 2026-12-22
 > How to reach every source this KB draws on: what it is, who controls it, the tool and account
 > used to get in, a minimal usage example, and the hard-won gotchas. The resource registry
 > ([`registry/resources.md`](registry/resources.md), `R-####`) is the catalog of *what exists*;
@@ -61,8 +61,14 @@ doesn't apply.
   (`sources.local.md` → same section, or `.env` → `VAR_NAME`). Never the value.
 - **Use:** a copy-pasteable minimal example (a read that proves access works), or the steps in
   the app when there is no CLI or API.
+- **Review:** how deep a review reads this source (`source-review` skill), when the Source map
+  says it is reviewed: what counts (e.g. from a direct chat, only what is about this KB's
+  subject), what is only counted or never opened (e.g. from an account, only time and sender), and
+  the file `make review` writes for it.
 - **Rules:** what is authorised beyond "ask before writing" (e.g. an automation allowed to write
-  without asking) and what is forbidden.
+  without asking) and what is forbidden. For a reviewed source: how a reply goes (sent, left as a
+  draft or given as text to paste; the account; a prefix or a format), what may be marked as
+  read, and any limit on when or to whom to write.
 - **Gotchas:** the hard-won operational hazards — the highest-value part of this file. Capture
   the things that cost an hour the first time, e.g.:
   - an endpoint that **hangs** and the flag that fixes it;
@@ -74,6 +80,18 @@ doesn't apply.
   - a setting that only changes together with another (e.g. to close a Google Form, the Forms
     API needs `isPublished` and `isAcceptingResponses` in the same request, verified
     2026-12-16).
+
+## Source map
+
+Which source to go to for what. The name is its `### <name>` section under **Sources**, where the
+detail is. The **Review** column says how a review covers it: `collector` (`make review` reads it
+with the command in `scripts/kb_review.toml`), `by hand` (read with its section's **Use**),
+`owner` (the owner brings it, with its cadence: e.g. "every two weeks, the owner pastes the
+movements") or `no`.
+
+| Source | What to look for there | How to get in | Review |
+|---|---|---|---|
+| Task sheet | The owner's changes to the tasks | `make sync` | no (the review syncs it before and after) |
 
 ## Sources
 
@@ -110,12 +128,20 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
     a prefix change, rename the sheet's ID column together with the KB and
     `kb_sheet_state.json`.
 
-## Review log
+## Review
 
-The `source-review` skill (`.claude/skills/source-review/`) reads the sources listed here, and
-adds a row after each review. The next review starts at the last **Cut**.
+A review goes over every source whose **Review** column in the Source map is not `no`, always in
+the same way: the `source-review` skill (`.claude/skills/source-review/`), the same in every KB.
+`make review` (`scripts/kb_review.py`) collects the `collector` sources into a folder outside the
+repo. It proposes first and applies only what the owner approves.
 
-**Reviewed:** <the `### …` names of the sources each review reads>
+The KB's own rules for a review go here, e.g. the reports whose next issue a review feeds, or
+who is not written to at weekends. <none yet>
+
+### Review log
+
+One row per review, added when it is applied. The next review starts at the last **Cut** (when
+the collection started), minus the overlap in `scripts/kb_review.toml`.
 
 | Cut | From | Seen |
 |---|---|---|
