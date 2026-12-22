@@ -1,0 +1,50 @@
+# The sources that `make review` (scripts/kb_review.py) collects for the `source-review` skill.
+# kb_review.py is the same in every KB; this file is what differs. It stays in the KB: never copy
+# it back to the template. What each source is, its rules and how deep a review reads it are in
+# sources.md, under the same `### <name>`: a [[source]] whose name has no section is an error.
+
+# The heading in sources.md whose table holds the cuts (sources.md → Review log).
+log = "Review log"
+# One folder per review inside it, named <YYYYMMDD-HHMM>. Always outside the repo.
+folder = "~/Downloads/kb-review"
+timezone = "Europe/Madrid"
+# The period starts at the last cut minus this overlap.
+overlap_minutes = 30
+# {ahead_date} is today plus this many days (calendars look two weeks ahead).
+ahead_days = 15
+
+# Optional: readers leave media in <review folder>/<dir>; voice notes get a whisper.cpp
+# transcript next to them (<audio>.txt) and HEIC or WebP images a JPEG copy.
+# [media]
+# dir = "media"
+# whisper_model = "~/.local/share/whisper/ggml-large-v3-turbo.bin"
+
+# One [[source]] per source the review collects. Every command is read-only and prints what it
+# read; stdout goes to `file`, stderr to `file`.err. Placeholders: {python}, {since}, {now},
+# {since_date}, {ahead_date}, {since_epoch}, {dir} and {media} (scripts/kb_review.py says what
+# each one is). A reader with its own shebang (e.g. `uv run --script`) is called directly, without
+# {python}: under the system Python its dependencies are missing. Optional keys:
+#   section   the `### <heading>` of sources.md this source belongs to, when several sources
+#             share one (default: name)
+#   lane      sources in the same lane run one after another (e.g. one Google account whose
+#             token requests fail when they run at the same time)
+#   after     the name of a source to wait for (e.g. a media download after the chat dump). It
+#             starts once every source without `after` has finished, and is skipped if that
+#             source failed
+#   timeout   seconds, 1800 by default
+#   retries   how many times a failed source runs again, 1 by default (0 for a long download)
+#   list      a regex: index.md lists group 1 of every matching line (e.g. the chat headers)
+#   count_by  a tab-separated column (from 1): index.md counts the rows per value (e.g. mailbox)
+#
+# [[source]]
+# name = "Mail"
+# file = "mail.tsv"
+# cmd = ["{python}", "scripts/mail_read.py", "list", "{since}"]
+# lane = "google"
+# count_by = 1
+#
+# [[source]]
+# name = "Calendar"
+# file = "calendar.tsv"
+# cmd = ["{python}", "scripts/calendar_read.py", "{since_date}", "{ahead_date}"]
+# lane = "google"

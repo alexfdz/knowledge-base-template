@@ -43,6 +43,8 @@ COMMON_FILES = (
     "scripts/kb_sheet_setup.py",
     "scripts/kb_roadmap.py",
     "scripts/kb_roadmap.html",
+    "scripts/kb_review.py",
+    ".claude/skills/source-review/SKILL.md",
 )
 DEFAULT_DIRS = ("domains", "projects", "teams", "meetings", "lessons-learned", "journal", "people")
 STATES = {" ": "pendiente", "/": "en marcha", "x": "hecha", "-": "descartada"}
