@@ -6,6 +6,15 @@
 set -euo pipefail
 
 CONFIG_DIR="$HOME/.config/gws-<account>"
+# On a machine where the account's credentials belong to another user, a gateway reaches them:
+# set GATEWAY to its command and GATEWAY_PROFILE to this account's profile in it. Where the
+# gateway is not installed, the script runs gws as below. Leave GATEWAY empty if there is none.
+GATEWAY=""
+GATEWAY_PROFILE="<account>"
+
+if [[ -x "$GATEWAY" ]]; then
+	exec "$GATEWAY" "$GATEWAY_PROFILE" "$@"
+fi
 
 if [[ ! -f "$CONFIG_DIR/client_secret.json" ]]; then
 	echo "$(basename "$0"): missing $CONFIG_DIR/client_secret.json (see sources.md)" >&2
