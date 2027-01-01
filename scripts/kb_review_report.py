@@ -24,6 +24,7 @@ Content (report.json):
     decisions   [{code, title, meta, options, recommendation}]
     tasks       [{code, title, where, line}]
     kb          [{code, title, what, where}]: also when applying
+    learn       [{code, title, what, where}]: what the review taught, for the next one
 Only id and period are required; an empty or missing section is left out. Text is plain and
 always escaped. In lines, seen items, options, recommendation, what and note, the only markup is
 `**bold**`, code between backticks and `[R1]`, a link to that card. Each card shows, under «Por
@@ -250,7 +251,7 @@ def task_body(t: Content) -> tuple[str, str]:
 
 
 def kb_body(k: Content) -> tuple[str, str]:
-    """Something else to do when applying."""
+    """Something else to do when applying, or a learning: what it is and where it goes."""
     return k.get("where", ""), f"<p>{inline(k['what'])}</p>"
 
 
@@ -261,12 +262,17 @@ SECTIONS: tuple[tuple[str, str, str, Builder], ...] = (
     ("decisions", "Necesita tu decisión", "Necesita tu decisión", decision_body),
     ("tasks", "Cambio de tarea", "Cambios de tareas", task_body),
     ("kb", "También al aplicar", "También al aplicar", kb_body),
+    ("learn", "Aprendizaje", "Aprendizajes", kb_body),
 )
-SUBTITLES = {"decisions": "OK es la recomendación", "tasks": "líneas de contexto"}
+SUBTITLES = {
+    "decisions": "OK es la recomendación",
+    "tasks": "líneas de contexto",
+    "learn": "para el próximo repaso",
+}
 
 
 def proposals(c: Content, settings: Settings) -> str:
-    """Replies, decisions, task changes and the rest, each with its buttons and its «Por qué»."""
+    """Every proposal and learning, by section, each with its buttons and its «Por qué»."""
     ctx = context(c)
     subtitles = {**SUBTITLES, "replies": settings.replies_note}
     parts = []

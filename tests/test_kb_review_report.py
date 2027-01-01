@@ -61,6 +61,9 @@ FULL = content(
     ],
     tasks=[{"code": "T1", "title": "Nueva", "where": "projects/x.md", "line": "- [ ] Algo"}],
     kb=[{"code": "K1", "title": "Registro", "what": "Una fila", "where": "registry"}],
+    learn=[
+        {"code": "L1", "title": "Chat nuevo", "what": "Leerlo en **Chats**", "where": "sources.md"}
+    ],
 )
 
 
@@ -112,11 +115,14 @@ class TestRender:
             "Necesita tu decisión",
             "Cambios de tareas",
             "También al aplicar",
+            "Aprendizajes",
             "Fuera del repaso",
         ):
             assert f"<h2>{heading}" in page
         cards = re.findall(r'<section class="card" id="([^"]+)"', page)
-        assert cards == ["R1", "D1", "T1", "K1"]
+        assert cards == ["R1", "D1", "T1", "K1", "L1"]
+        assert '<div class="kind">Aprendizaje</div>' in page
+        assert "Leerlo en <b>Chats</b>" in page
         assert '<span class="st st-bad">✕ Chats</span>' in page
 
     def test_empty_sections_are_left_out(self, tmp_path: pathlib.Path) -> None:
