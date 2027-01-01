@@ -1,6 +1,6 @@
 ---
 name: source-review
-description: Review every source the KB follows since the last review and answer with a fixed report, a page the owner goes through one card at a time (what is due today, what was seen, ready-to-send replies, decisions for the owner, task changes), then apply only what the owner approves and keep what the review taught. Which sources there are, and how each one is read and answered, come from the KB's sources.md, never from this skill. Use whenever the owner asks to go over the sources ("repasa las fuentes", "revisa las fuentes", "haz un repaso", "ponme al día", "¿algo a lo que prestar atención?", "review the sources", "catch me up", /source-review).
+description: Review every source the KB follows since the last review and answer with a fixed report, a page the owner goes through one card at a time (what is due today, what was seen, ready-to-send replies, decisions for the owner, task changes, learnings), then apply only what the owner approves and keep what the review taught. Which sources there are, and how each one is read and answered, come from the KB's sources.md, never from this skill. Use whenever the owner asks to go over the sources ("repasa las fuentes", "revisa las fuentes", "haz un repaso", "ponme al día", "¿algo a lo que prestar atención?", "review the sources", "catch me up", /source-review).
 ---
 
 # Source review
@@ -112,8 +112,10 @@ leaving out the empty ones:
 5. **Task changes** (T1, T2…). New tasks (note, title, `plazo`, owner, `fuente`), history lines,
    state changes, closures and new deadlines, each with its task ID.
 6. **Also when applying.** Where the knowledge goes, as the KB's rules say (registry rows, people,
-   decisions, project notes and logs, voice notes in `raw/`), what the review taught about a
-   source (step 6), the report drafts, the task sheet and the review log row.
+   decisions, project notes and logs, voice notes in `raw/`), the report drafts, the task sheet
+   and the review log row.
+7. **Learnings** (L1, L2…). What the review taught (step 6): a change to a source's section in
+   `sources.md` or to `scripts/kb_review.toml`, and a proposal for the procedure or the rules.
 
 The page may also show what the owner already settled in this conversation («Ya decidido») and
 what belongs to another KB and was passed to its session («Fuera del repaso»).
@@ -163,12 +165,28 @@ What the review taught goes back into the KB, so the next review starts from it:
 - **About a source** (a new channel, a reader that failed and how it was read instead, a hazard,
   an account or access that changed, a rule the owner set while answering): a change to its
   section in `sources.md` (**Review**, **Rules** or **Gotchas**) or to `scripts/kb_review.toml`.
-  It goes in «Also when applying» and is applied with the OK.
+  It goes in «Learnings» and is applied with the OK.
 - **About the procedure** (what every KB would want): a rule-change proposal, as
-  `.claude/rules/ai-feedback-learning-loop.md` says, one per session. A change to this skill, to
-  `kb_review.py` or to the report page is made in the template and copied to every KB, never in
-  one KB alone.
+  `.claude/rules/ai-feedback-learning-loop.md` says, one per session, as a «Learnings» card. A
+  change to this skill, to `kb_review.py` or to the report page is made in the template and
+  copied to every KB, never in one KB alone.
 - The owner's corrections to a review count as learnings.
+
+## Part of a global review
+
+The owner may ask one session to review several KBs at once, with one page for all of them. That
+session asks each KB's session for its part, and each KB still reviews its own sources with its
+own rules:
+
+- **Propose:** steps 0 to 3, writing `report.json` and rendering this KB's page, but without
+  opening it or asking the owner. Reply to the coordinating session with the paths of both and
+  what could not be read.
+- **Apply:** the owner decides in the coordinating session, on the page that joins every KB's
+  part. That session passes on this KB's decisions as a `decisions.json` with this KB's own
+  codes, together with the text the owner pasted, and its page keeps them. Those decisions are
+  the owner's OK for those cards and for nothing else: apply them (steps 4 to 6) without asking
+  again, and record them in this KB's page. Anything else still needs the owner.
+- **Report back:** what was applied, whether the task sheet was synced, and the commit.
 
 ## Rules
 
