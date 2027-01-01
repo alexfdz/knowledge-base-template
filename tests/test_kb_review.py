@@ -86,6 +86,10 @@ class TestConfig:
         with pytest.raises(kr.ConfigError, match=message):
             kr.load_config(kb(tmp_path, toml))
 
+    def test_the_report_table_is_left_to_the_report_script(self, tmp_path: pathlib.Path) -> None:
+        toml = '[report]\ntitle = "t"\ndir = "reviews"\n' + source("Chat", "chat.txt", "1")
+        assert len(kr.load_config(kb(tmp_path, toml)).sources) == 1
+
     def test_sources_sharing_a_section(self, tmp_path: pathlib.Path) -> None:
         toml = source("Sent", "a.txt", "1", 'section = "Mail"') + source(
             "Family", "b.txt", "1", 'section = "Mail"'

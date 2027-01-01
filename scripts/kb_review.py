@@ -40,7 +40,17 @@ from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONFIG_FILE = "scripts/kb_review.toml"
-TOP_KEYS = {"log", "folder", "timezone", "overlap_minutes", "ahead_days", "media", "source"}
+# `report` is read by kb_review_report.py, not here.
+TOP_KEYS = {
+    "log",
+    "folder",
+    "timezone",
+    "overlap_minutes",
+    "ahead_days",
+    "media",
+    "source",
+    "report",
+}
 SOURCE_KEYS = {
     "name",
     "section",
@@ -173,6 +183,7 @@ def load_config(root: pathlib.Path) -> Config:
     if not sources:
         raise ConfigError(f"{CONFIG_FILE} lists no [[source]]")
     check_sources(sources, source_sections(root))
+    data.pop("report", None)
     media = data.pop("media", None)
     if media is not None:
         unknown_keys(media, MEDIA_KEYS, "[media]")

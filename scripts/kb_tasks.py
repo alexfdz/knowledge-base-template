@@ -44,6 +44,8 @@ COMMON_FILES = (
     "scripts/kb_roadmap.py",
     "scripts/kb_roadmap.html",
     "scripts/kb_review.py",
+    "scripts/kb_review_report.py",
+    "scripts/kb_review_report.html",
     ".claude/skills/source-review/SKILL.md",
 )
 DEFAULT_DIRS = ("domains", "projects", "teams", "meetings", "lessons-learned", "journal", "people")
