@@ -133,7 +133,8 @@ Delete this section if the KB has no task sheet (`kb-framework.md` §9).
 A review goes over every source whose **Review** column in the Source map is not `no`, always in
 the same way: the `source-review` skill (`.claude/skills/source-review/`), the same in every KB.
 `make review` (`scripts/kb_review.py`) collects the `collector` sources into a folder outside the
-repo. It proposes first and applies only what the owner approves.
+repo. It proposes first and applies only what the owner approves. Its report is a page of cards
+in `reviews/` (`scripts/kb_review_report.py`), linked from its Review log row.
 
 The KB's own rules for a review go here, e.g. the reports whose next issue a review feeds, or
 who is not written to at weekends. <none yet>

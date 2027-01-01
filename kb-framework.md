@@ -55,7 +55,7 @@ layer, `meetings/`, `lessons-learned/`, `journal/` and `raw/` (the source as it 
 transcripts, chat exports, documents; every file hangs from its `R-####` row, and never holds
 credentials; see below); `reports/` (recurring reports: one contract per report, saying who it
 is for, what it carries, where it comes from and how it is made, and one file per issue);
-`templates/`; `scripts/` (checks, views and source readers); and `.claude/` (the rules and the
+`reviews/` (one page per source review, with the owner's decisions); `templates/`; `scripts/` (checks, views and source readers); and `.claude/` (the rules and the
 agent skills).
 
 **`raw/`** has one subfolder per project or kind of capture (`raw/<project-key>/`,
@@ -163,8 +163,12 @@ collector `scripts/kb_review.py` (`make review`) are copied unchanged from the t
 no source. What a KB follows is its own: the **Source map** in `sources.md` says which sources a
 review covers and how (`collector`, `by hand`, `owner`), each source's **Review** and **Rules**
 fields say how deep it is read and how it is answered, and `scripts/kb_review.toml` holds the
-command that collects each `collector` source. What a review teaches goes back into those
-fields; a change to the procedure goes through the learning loop and into the template.
+command that collects each `collector` source. The report is a page of cards the owner goes
+through one at a time, on the phone too: `scripts/kb_review_report.py` and its page
+`kb_review_report.html`, also common, make it from the content the review writes, and keep the
+owner's decisions in it once applied; `[report]` in `kb_review.toml` holds the page's title and
+folder (`reviews/`). What a review teaches goes back into those fields; a change to the procedure
+goes through the learning loop and into the template.
 
 ---
 
@@ -523,3 +527,4 @@ Record framework changes below.
 | 2026-12-16 | Two agent skills in `.claude/skills/`: `meeting-intake` (a meeting's notes or transcript into the raw file, the `R-####` row, the meeting note, the registries and the tasks, with a fixed report) and `source-review` (a review of the sources since the last cut: propose, wait for the owner's OK, apply). `sources.md` gains a **Review log**. |
 | 2026-12-16 | Documents around a project (§11): `projects/<key>-<topic>.md` beside the page, listed under its new **Documents**, with four shapes in `templates/`: a document for someone, a verification log, an adversarial review and a briefing. `templates/runbook.md` for a domain that is a repeatable process, `templates/message.md` for messages sent by hand (`templates/messages/`). `raw/` (§2): a subfolder per project or capture kind, original file names, and photos, audio and video in a gitignored `media/`. Resource rows (§5): `agent, for M-####` as author of what an agent wrote, and the personal data a file holds at the end of its location. |
 | 2026-12-22 | One source review for every KB (§5): the `source-review` skill takes what a KB built on this template learned in its own review (collect every source in one go, read media and voice notes, how deep each source is read, replies as each source's rules say, carry pending items over, learn from each review) and knows no source. New common collector `scripts/kb_review.py` (`make review`), set per KB in `scripts/kb_review.toml`: sources in parallel or in a lane, one waiting for another, one retry, voice-note transcripts and image conversion, and an `index.md`. `sources.md` gains a **Source map** with a **Review** column, a **Review** field per source and a **Review** section that holds the **Review log**. `make check` also compares the skill and the collector with the template. |
+| 2027-01-01 | The source review's report is a page of cards (§5): the owner marks each proposal OK, Cambiar, No or Luego, one card at a time, and pastes the decisions into the chat; the review then keeps them in the page and links it from the Review log. New common `scripts/kb_review_report.py` and `scripts/kb_review_report.html`, first tried in two KBs built on this template; `[report]` in `kb_review.toml` (title, folder, how replies go out); `reviews/` (§2). The review's text is plain and escaped, with bold, code and links to a card as its only markup, and the page loads nothing from outside. `make check` also compares the two new files. |

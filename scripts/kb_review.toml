@@ -13,6 +13,14 @@ overlap_minutes = 30
 # {ahead_date} is today plus this many days (calendars look two weeks ahead).
 ahead_days = 15
 
+# The report page (scripts/kb_review_report.py): its title, the folder its pages go to (relative
+# to the KB's root; in the repo, so the KB keeps what the owner decided) and, optionally, how
+# replies go out, shown over the proposed replies.
+[report]
+title = "Repaso de fuentes · <KB>"
+dir = "reviews"
+# replies_note = "WhatsApp con «🤖: », correo desde el buzón al que llegó"
+
 # Optional: readers leave media in <review folder>/<dir>; voice notes get a whisper.cpp
 # transcript next to them (<audio>.txt) and HEIC or WebP images a JPEG copy.
 # [media]

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{TITLE}} · {{PERIOD}}</title>
+<style>
+  :root {
+    --bg: #fafaf9; --fg: #1c1917; --muted: #6b6560; --card: #fff; --line: #e7e5e4;
+    --soft: #f5f5f4; --accent: #2563eb; --ok: #15803d; --okbg: #dcfce7; --chg: #b45309;
+    --chgbg: #fef3c7; --no: #b91c1c; --nobg: #fee2e2; --later: #57534e; --laterbg: #e7e5e4;
+    --new: #7c3aed; --newbg: #ede9fe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --card: #292524; --line: #44403c;
+      --soft: #33302d; --accent: #60a5fa; --ok: #4ade80; --okbg: #14532d; --chg: #fbbf24;
+      --chgbg: #78350f; --no: #f87171; --nobg: #7f1d1d; --later: #d6d3d1; --laterbg: #44403c;
+      --new: #c4b5fd; --newbg: #4c1d95;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14.5px/1.55 system-ui, -apple-system, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 140px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  h2 { font-size: 16px; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .h2sub { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .sub, .small, .meta, .hint { color: var(--muted); }
+  .small { font-size: 12.5px; margin: 8px 0 0; }
+  .hint { font-size: 13px; background: var(--soft); border-radius: 8px; padding: 8px 12px; }
+  .status { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+  .st { font-size: 12.5px; padding: 2px 10px; border-radius: 999px; }
+  .st-ok { background: var(--okbg); color: var(--ok); }
+  .st-bad { background: var(--nobg); color: var(--no); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; color: var(--muted); }
+  .stat b { display: block; font-size: 20px; color: var(--fg); }
+  ul { padding-left: 20px; margin: 6px 0; }
+  ul.plain li, details li { margin: 6px 0; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .count { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+  li.done { color: var(--muted); }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+  .tag-new { background: var(--newbg); color: var(--new); }
+  .tag-kb { background: var(--laterbg); color: var(--later); }
+  .refs { white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+  .ref { font: 600 11.5px ui-monospace, monospace; color: var(--accent); text-decoration: none; margin-left: 3px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 12px 0; scroll-margin-top: 16px; }
+  .card.s-ok { border-left-color: var(--ok); } .card.s-change { border-left-color: var(--chg); }
+  .card.s-no { border-left-color: var(--no); } .card.s-later { border-left-color: var(--later); }
+  .card header { display: flex; gap: 10px; align-items: baseline; }
+  .code { font: 700 12.5px ui-monospace, monospace; background: var(--soft); padding: 1px 8px; border-radius: 999px; }
+  .title { font-weight: 600; }
+  .meta { font-size: 12.5px; margin: 2px 0 8px; }
+  pre.mail { white-space: pre-wrap; font: 13.5px/1.5 system-ui, sans-serif; background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 0; }
+  .kbline { font: 12.5px/1.5 ui-monospace, monospace; background: var(--soft); border-radius: 8px; padding: 10px 14px; word-break: break-word; }
+  .card p { margin: 4px 0; }
+  .decide { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: flex-start; }
+  .opt { cursor: pointer; user-select: none; font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; }
+  .opt input { display: none; }
+  .opt-ok:has(input:checked) { background: var(--okbg); color: var(--ok); border-color: var(--ok); }
+  .opt-change:has(input:checked) { background: var(--chgbg); color: var(--chg); border-color: var(--chg); }
+  .opt-no:has(input:checked) { background: var(--nobg); color: var(--no); border-color: var(--no); }
+  .opt-later:has(input:checked) { background: var(--laterbg); color: var(--later); border-color: var(--later); }
+  .note { flex-basis: 100%; display: none; min-height: 54px; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  .decide.show-note .note { display: block; }
+  .addnote { font-size: 12px; color: var(--accent); cursor: pointer; align-self: center; margin-left: 4px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+  .bar-in { max-width: 860px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .progress { flex: 1; min-width: 180px; font-size: 13px; color: var(--muted); }
+  .meter { height: 6px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+  button { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  #general { flex-basis: 100%; display: none; min-height: 44px; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  #general.open { display: block; }
+  #out { flex-basis: 100%; display: none; min-height: 120px; font: 12.5px ui-monospace, monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--fg); }
+  #out.open { display: block; }
+  .toast { color: var(--ok); font-size: 13px; }
+  .spacer { height: 40px; }
+  code { font: 12.5px ui-monospace, monospace; background: var(--soft); padding: 0 4px; border-radius: 4px; }
+  .banner { display: none; margin: 10px 0; padding: 8px 12px; border-radius: 8px; background: var(--okbg); color: var(--ok); font-size: 13.5px; }
+  .banner.on { display: block; }
+  .kind { display: none; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  details.why { background: var(--soft); border: 0; margin: 10px 0 0; padding: 6px 12px; }
+  details.why summary { font-size: 13px; }
+  details.why li { font-size: 13px; }
+  .src { font-size: 11px; font-weight: 600; color: var(--muted); margin-right: 6px; }
+  .fbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.06); display: none; }
+  #fstartwrap, #endpanel { display: none; }
+  #fstartwrap { text-align: center; margin: 22px 0; }
+  button.big { font-size: 16px; padding: 12px 26px; border-radius: 12px; }
+  #endleft .ref { font-size: 13px; margin-right: 6px; cursor: pointer; }
+  body.focus main { display: flex; flex-direction: column; }
+  body.focus main > * { display: none; }
+  body.focus main > .card.current { display: block; }
+  body.focus.at-intro main > .intro, body.focus.at-intro main > #fstartwrap { display: block; }
+  body.focus.at-end main > #endpanel { display: block; order: -1; }
+  body.focus.at-end main > .outside { display: block; }
+  body.focus .card .kind { display: block; }
+  body.focus .card { font-size: 15.5px; padding: 16px 18px; margin-top: 4px; }
+  body.focus .decide { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  body.focus .opt { text-align: center; font-size: 15px; padding: 12px 8px; border-radius: 12px; }
+  body.focus .decide .note, body.focus .decide .addnote { grid-column: 1 / -1; }
+  body.focus .bar, body.focus #fmode { display: none; }
+  body.focus.at-end .bar { display: block; }
+  body.focus .fbar { display: block; }
+  body.focus.at-intro .fbar, body.focus.at-end .fbar { display: none; }
+</style>
+</head>
+<body>
+<main>
+{{BODY}}
+<div id="fstartwrap"><button id="fstart" class="primary big">Empezar</button></div>
+<div id="endpanel"><h2>Fin del repaso</h2><p id="endsum"></p><p id="endleft"></p>
+  <p class="hint">Pulsa <b>Copiar decisiones</b> abajo y pégalo en el chat. Puedes volver a cualquier tarjeta con ← o con <b>Ver todo</b>.</p></div>
+</main>
+<div class="fbar"><div class="bar-in">
+  <button id="fprev" title="Tarjeta anterior (←)">←</button>
+  <div class="progress"><span id="fpos"></span><div class="meter"><i id="fmeter"></i></div></div>
+  <button id="fnext" class="primary" title="Tarjeta siguiente (→)">Saltar →</button>
+  <button id="flist">Ver todo</button>
+</div></div>
+<div class="bar"><div class="bar-in">
+  <div class="progress"><span id="prog">0 de 0 marcadas</span><div class="meter"><i id="meter"></i></div></div>
+  <button id="fmode" title="Ver las propuestas una a una">Una a una</button>
+  <button id="allok" title="Marca OK todo lo que aún no tiene marca">OK al resto</button>
+  <button id="gen">Nota general</button>
+  <button id="reset" title="Borra todas las marcas">Borrar</button>
+  <button id="copy" class="primary">Copiar decisiones</button>
+  <span id="toast" class="toast"></span>
+  <textarea id="general" placeholder="Nota general para el repaso (opcional)"></textarea>
+  <textarea id="out" readonly></textarea>
+</div></div>
+<script type="application/json" id="recorded">null</script>
+<script>
+(() => {
+  const KEY = {{KEY_JSON}};
+  const TITLE = {{TITLE_JSON}};
+  const PERIOD = {{PERIOD_JSON}};
+  const boxes = [...document.querySelectorAll(".decide")];
+  const general = document.getElementById("general");
+  const LABELS = { ok: "OK", change: "Cambiar", no: "No", later: "Luego" };
+
+  boxes.forEach(box => {
+    const add = document.createElement("span");
+    add.className = "addnote"; add.textContent = "+ nota";
+    add.onclick = () => { box.classList.toggle("show-note"); box.querySelector(".note").focus(); };
+    box.insertBefore(add, box.querySelector(".note"));
+  });
+
+  function state() {
+    const s = { items: {}, general: general.value };
+    boxes.forEach(b => {
+      const v = b.querySelector("input:checked");
+      const n = b.querySelector(".note").value.trim();
+      if (v || n) s.items[b.dataset.code] = { v: v ? v.value : "", n };
+    });
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} }
+  const RECORDED = JSON.parse(document.getElementById("recorded").textContent);
+  function load() {
+    let s = RECORDED;
+    if (s) {
+      const b = document.getElementById("banner");
+      b.textContent = `Decidido y aplicado el ${s.date}. Las marcas son las que diste; cambiarlas aquí no cambia la KB.`;
+      b.classList.add("on");
+    } else {
+      try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    }
+    if (!s) return;
+    general.value = s.general || "";
+    if (general.value) general.classList.add("open");
+    boxes.forEach(b => {
+      const it = s.items[b.dataset.code]; if (!it) return;
+      if (it.v) b.querySelector(`input[value="${it.v}"]`).checked = true;
+      b.querySelector(".note").value = it.n || "";
+      if (it.n || it.v === "change") b.classList.add("show-note");
+    });
+  }
+  function paint() {
+    let done = 0;
+    boxes.forEach(b => {
+      const v = b.querySelector("input:checked");
+      const card = b.closest(".card");
+      card.classList.remove("s-ok", "s-change", "s-no", "s-later");
+      if (v) { done++; card.classList.add("s-" + v.value); }
+      if (v && v.value === "change") b.classList.add("show-note");
+    });
+    document.getElementById("prog").textContent = `${done} de ${boxes.length} marcadas`;
+    document.getElementById("meter").style.width = (100 * done / boxes.length) + "%";
+  }
+  function text() {
+    const groups = { ok: [], change: [], no: [], later: [], none: [] };
+    const notes = [];
+    boxes.forEach(b => {
+      const code = b.dataset.code;
+      const v = b.querySelector("input:checked");
+      const n = b.querySelector(".note").value.trim();
+      const key = v ? v.value : "none";
+      if (key === "change") groups.change.push(`- ${code} (${b.dataset.title}): ${n || "(sin nota)"}`);
+      else { groups[key].push(code); if (n) notes.push(`- ${code}: ${n}`); }
+    });
+    const lines = [`Decisiones · ${TITLE} · ${PERIOD}`];
+    if (groups.ok.length) lines.push(`OK: ${groups.ok.join(", ")}`);
+    if (groups.change.length) lines.push("Cambiar:", ...groups.change);
+    if (groups.no.length) lines.push(`No: ${groups.no.join(", ")}`);
+    if (groups.later.length) lines.push(`Luego: ${groups.later.join(", ")}`);
+    if (groups.none.length) lines.push(`Sin marcar (queda pendiente): ${groups.none.join(", ")}`);
+    if (notes.length) lines.push("Notas:", ...notes);
+    if (general.value.trim()) lines.push(`Nota general: ${general.value.trim()}`);
+    return lines.join("\n");
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast"); t.textContent = msg;
+    setTimeout(() => { t.textContent = ""; }, 3000);
+  }
+  async function copy() {
+    const out = document.getElementById("out");
+    out.value = text(); out.classList.add("open");
+    try { await navigator.clipboard.writeText(out.value); toast("Copiado. Pégalo en el chat."); return; }
+    catch (e) {}
+    out.select();
+    try { document.execCommand("copy") ? toast("Copiado. Pégalo en el chat.") : toast("Selecciona el texto y cópialo."); }
+    catch (e) { toast("Selecciona el texto y cópialo."); }
+  }
+
+  // One card at a time: an intro (idx -1), the cards, and an end panel (idx === cards.length).
+  const cards = [...document.querySelectorAll("main .card")];
+  const VALUES = ["ok", "change", "no", "later"];
+  let idx = -1;
+  const focusing = () => document.body.classList.contains("focus");
+  const marked = c => c.querySelector(".decide input:checked");
+  function firstUnmarked() { const k = cards.findIndex(c => !marked(c)); return k < 0 ? cards.length : k; }
+  function focusUi() {
+    const done = cards.filter(marked).length;
+    const onCard = idx >= 0 && idx < cards.length;
+    document.getElementById("fpos").textContent = onCard ? `${idx + 1} de ${cards.length} · ${done} marcadas` : "";
+    document.getElementById("fmeter").style.width = (100 * done / Math.max(cards.length, 1)) + "%";
+    document.getElementById("fnext").textContent = onCard && marked(cards[idx]) ? "Siguiente →" : "Saltar →";
+    const left = cards.length - done;
+    document.getElementById("fstart").textContent = done === 0 ? `Empezar: ${cards.length} propuestas` : (left ? `Seguir: quedan ${left}` : "Ver el final");
+    document.getElementById("endsum").textContent = `Has marcado ${done} de ${cards.length}.`;
+    const endleft = document.getElementById("endleft");
+    endleft.innerHTML = left ? "Sin marcar: " : "";
+    cards.forEach((c, k) => {
+      if (marked(c)) return;
+      const a = document.createElement("a");
+      a.className = "ref"; a.textContent = c.id; a.onclick = () => show(k);
+      endleft.appendChild(a);
+    });
+  }
+  function show(i) {
+    idx = Math.max(-1, Math.min(i, cards.length));
+    document.body.classList.toggle("at-intro", idx === -1);
+    document.body.classList.toggle("at-end", idx === cards.length);
+    cards.forEach((c, k) => c.classList.toggle("current", k === idx));
+    focusUi();
+    window.scrollTo(0, 0);
+  }
+  function enterFocus(i) {
+    document.body.classList.add("focus");
+    document.querySelectorAll("main .intro details").forEach(d => { d.open = false; });
+    show(i);
+  }
+  function leaveFocus() {
+    document.body.classList.remove("focus", "at-intro", "at-end");
+    cards.forEach(c => c.classList.remove("current"));
+    const card = cards[idx];
+    if (card) card.scrollIntoView();
+  }
+  function pick(value) {
+    const input = cards[idx] && cards[idx].querySelector(`input[value="${value}"]`);
+    if (!input) return;
+    input.checked = true;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  document.addEventListener("change", e => {
+    paint(); save(); focusUi();
+    const input = e.target;
+    if (!focusing() || input.type !== "radio" || input.closest(".card") !== cards[idx]) return;
+    if (input.value === "change") { cards[idx].querySelector(".note").focus(); return; }
+    setTimeout(() => show(idx + 1), 280);
+  });
+  document.addEventListener("input", () => { save(); focusUi(); });
+  document.addEventListener("keydown", e => {
+    if (!focusing() || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "ArrowRight") show(idx + 1);
+    else if (e.key === "ArrowLeft") show(idx - 1);
+    else if (["1", "2", "3", "4"].includes(e.key)) pick(VALUES[Number(e.key) - 1]);
+  });
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a.ref[href]");
+    if (!a || !focusing()) return;
+    const k = cards.findIndex(c => "#" + c.id === a.getAttribute("href"));
+    if (k >= 0) { e.preventDefault(); show(k); }
+  });
+  document.getElementById("fstart").onclick = () => show(firstUnmarked());
+  document.getElementById("fprev").onclick = () => show(idx - 1);
+  document.getElementById("fnext").onclick = () => show(idx + 1);
+  document.getElementById("flist").onclick = leaveFocus;
+  document.getElementById("fmode").onclick = () => enterFocus(-1);
+  document.getElementById("copy").onclick = copy;
+  document.getElementById("gen").onclick = () => { general.classList.toggle("open"); general.focus(); };
+  document.getElementById("allok").onclick = () => {
+    boxes.forEach(b => { if (!b.querySelector("input:checked")) b.querySelector('input[value="ok"]').checked = true; });
+    paint(); save();
+  };
+  document.getElementById("reset").onclick = () => {
+    if (!confirm("¿Borrar todas las marcas y notas?")) return;
+    boxes.forEach(b => { b.querySelectorAll("input").forEach(i => { i.checked = false; }); b.querySelector(".note").value = ""; b.classList.remove("show-note"); });
+    general.value = ""; paint(); save();
+  };
+  load(); paint();
+  if (!RECORDED) enterFocus(-1);
+})();
+</script>
+</body>
+</html>
